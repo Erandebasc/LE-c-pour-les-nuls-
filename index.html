@@ -1,0 +1,2096 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C Trainer — TI202 EFREI</title>
+<style>
+:root{
+  --bg:#0e1117; --panel:#161b22; --panel2:#1c2230; --border:#2a3140;
+  --txt:#e6edf3; --muted:#8b949e; --accent:#4f9eff; --accent2:#7c5cff;
+  --green:#3fb950; --orange:#f0883e; --red:#f85149; --yellow:#e3b341;
+  --mono:'SF Mono',ui-monospace,'Cascadia Code','Fira Code',Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--txt);line-height:1.5}
+button{font-family:inherit;cursor:pointer;border:none}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#30363d;border-radius:5px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- Header ---------- */
+header{background:linear-gradient(90deg,#161b22,#1c2230);border-bottom:1px solid var(--border);padding:12px 20px;position:sticky;top:0;z-index:50}
+.hwrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:18px;letter-spacing:-.5px}
+.logo span{color:var(--accent)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{background:var(--panel2);color:var(--muted);padding:8px 14px;border-radius:8px;font-size:14px;font-weight:600;border:1px solid transparent;transition:.15s}
+.tab:hover{color:var(--txt)}
+.tab.active{background:var(--accent);color:#fff}
+.progwrap{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.progbar{width:140px;height:8px;background:var(--panel2);border-radius:4px;overflow:hidden}
+.progfill{height:100%;background:linear-gradient(90deg,var(--green),var(--accent));width:0;transition:.4s}
+
+/* ---------- Layout ---------- */
+.layout{display:flex;gap:0;height:calc(100vh - 61px)}
+.sidebar{width:300px;background:var(--panel);border-right:1px solid var(--border);overflow-y:auto;flex-shrink:0}
+.main{flex:1;overflow-y:auto;padding:24px 28px}
+.filters{padding:14px;border-bottom:1px solid var(--border)}
+.filters label{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:700;display:block;margin:10px 0 5px}
+.filters select,.filters input{width:100%;background:var(--panel2);border:1px solid var(--border);color:var(--txt);padding:8px 10px;border-radius:7px;font-size:13px}
+.chkrow{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--muted)}
+.exlist{padding:8px}
+.exitem{padding:10px 12px;border-radius:8px;cursor:pointer;margin-bottom:4px;border:1px solid transparent;transition:.12s;display:flex;align-items:center;gap:8px}
+.exitem:hover{background:var(--panel2)}
+.exitem.sel{background:var(--panel2);border-color:var(--accent)}
+.exitem .dot{width:8px;height:8px;border-radius:50%;background:#30363d;flex-shrink:0}
+.exitem.done .dot{background:var(--green)}
+.exitem .extitle{font-size:13px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exitem .star{font-size:13px;opacity:.4}
+.exitem.review .star{opacity:1}
+.exitem .src{font-size:10px;color:var(--muted);background:#21262d;padding:1px 6px;border-radius:4px}
+
+/* ---------- Badges ---------- */
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.badge{font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;text-transform:uppercase;letter-spacing:.4px}
+.b-theme{background:rgba(79,158,255,.15);color:var(--accent)}
+.b-src{background:rgba(124,92,255,.15);color:var(--accent2)}
+.b-diff{background:rgba(227,179,65,.15);color:var(--yellow)}
+
+/* ---------- Exercise ---------- */
+h1.extitle{font-size:24px;font-weight:800;margin-bottom:6px}
+.enonce{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px 20px;margin-bottom:18px;font-size:15px}
+.enonce code{background:#21262d;padding:1px 6px;border-radius:4px;font-family:var(--mono);font-size:13px;color:#ffa657}
+.enonce pre{background:#0d1117;border:1px solid var(--border);border-radius:8px;padding:12px;margin:10px 0;overflow-x:auto;font-family:var(--mono);font-size:13px;color:#c9d1d9}
+.enonce ul{margin:8px 0 8px 22px}
+.enonce b{color:#fff}
+
+.editorwrap{position:relative;margin-bottom:12px}
+.editorwrap .lbl{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+textarea.code{width:100%;min-height:280px;background:#0d1117;border:1px solid var(--border);border-radius:10px;color:#e6edf3;font-family:var(--mono);font-size:13.5px;padding:14px;resize:vertical;line-height:1.6;tab-size:4;font-variant-ligatures:none;font-feature-settings:"liga" 0,"calt" 0}
+textarea.code:focus{outline:none;border-color:var(--accent)}
+textarea.stdin{width:100%;min-height:50px;background:#0d1117;border:1px solid var(--border);border-radius:8px;color:#e6edf3;font-family:var(--mono);font-size:13px;padding:10px;resize:vertical}
+
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.btn{padding:10px 18px;border-radius:9px;font-weight:700;font-size:14px;transition:.15s}
+.btn-run{background:var(--green);color:#03130a}
+.btn-run:hover{filter:brightness(1.1)}
+.btn-run:disabled{opacity:.5;cursor:wait}
+.btn-ghost{background:var(--panel2);color:var(--txt);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--accent)}
+.btn-reset{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-done{background:var(--accent);color:#fff}
+.btn-done.is{background:var(--green);color:#03130a}
+
+.output{background:#0d1117;border:1px solid var(--border);border-radius:10px;padding:14px;font-family:var(--mono);font-size:13px;white-space:pre-wrap;min-height:60px;margin-bottom:18px;color:#c9d1d9}
+.output .ok{color:var(--green)}
+.output .err{color:var(--red)}
+.output .info{color:var(--muted)}
+.howto{background:rgba(79,158,255,.08);border:1px solid rgba(79,158,255,.25);border-radius:10px;padding:11px 16px;margin-bottom:16px;font-size:13.5px;color:var(--txt);line-height:1.7}
+.nextbar{display:flex;justify-content:flex-end;align-items:center;margin-top:6px;padding-top:14px;border-top:1px solid var(--border)}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(120%);background:var(--green);color:#03130a;font-weight:700;padding:14px 22px;border-radius:12px;font-size:15px;box-shadow:0 8px 30px rgba(0,0,0,.4);transition:.35s;z-index:200;opacity:0}
+#toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+
+/* ---------- Home ---------- */
+.home{max-width:900px}
+.hero{background:linear-gradient(135deg,rgba(79,158,255,.14),rgba(124,92,255,.14));border:1px solid var(--border);border-radius:16px;padding:30px 32px;margin-bottom:22px}
+.hero h1{font-size:34px;font-weight:800;margin-bottom:8px}
+.hero p{font-size:16px;color:var(--txt);max-width:620px;margin-bottom:20px}
+.herobtns{display:flex;gap:12px;flex-wrap:wrap}
+.btn.big{font-size:16px;padding:14px 26px;border-radius:11px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:22px}
+.step{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px 18px;display:flex;gap:14px;align-items:flex-start}
+.step .n{flex-shrink:0;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+.step b{font-size:15px}
+.step span{font-size:13px;color:var(--muted)}
+.homecards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:22px}
+.hcard{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px;font-size:13px;color:var(--muted)}
+.hcard .hnum{font-size:30px;font-weight:800;color:var(--accent);margin-bottom:4px}
+.homeplan{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px 22px}
+.homeplan h3{margin-bottom:10px}
+.homeplan ul{margin-left:20px}
+.homeplan li{margin-bottom:8px;font-size:14px;color:var(--txt)}
+.homeplan i{color:var(--accent);font-style:normal;font-weight:600}
+
+.hints{margin-bottom:18px}
+.hintbtns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.hbtn{background:rgba(240,136,62,.12);color:var(--orange);border:1px solid rgba(240,136,62,.3);padding:8px 14px;border-radius:8px;font-weight:600;font-size:13px}
+.hbtn:hover{background:rgba(240,136,62,.22)}
+.hbtn.sol{background:rgba(63,185,80,.12);color:var(--green);border-color:rgba(63,185,80,.3)}
+.hintbox{background:var(--panel);border-left:3px solid var(--orange);border-radius:0 8px 8px 0;padding:12px 16px;margin-bottom:8px;font-size:14px;animation:slide .25s}
+.hintbox.sol{border-left-color:var(--green)}
+.hintbox h4{font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;color:var(--orange)}
+.hintbox.sol h4{color:var(--green)}
+.hintbox pre{background:#0d1117;border-radius:8px;padding:12px;margin-top:8px;overflow-x:auto;font-family:var(--mono);font-size:13px;color:#c9d1d9;line-height:1.55}
+@keyframes slide{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+.empty{text-align:center;color:var(--muted);margin-top:80px}
+.empty .big{font-size:48px;margin-bottom:12px}
+
+/* ---------- Dashboard ---------- */
+.dash{max-width:900px}
+.dash h2{font-size:22px;margin-bottom:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:28px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px}
+.card .num{font-size:32px;font-weight:800}
+.card .lab{font-size:13px;color:var(--muted);margin-top:4px}
+.themebar{margin-bottom:14px}
+.themebar .row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}
+.themebar .track{height:10px;background:var(--panel2);border-radius:5px;overflow:hidden}
+.themebar .fill{height:100%;border-radius:5px;transition:.4s}
+.weak{background:rgba(248,81,73,.1);border:1px solid rgba(248,81,73,.25);border-radius:10px;padding:14px 18px;margin-bottom:20px}
+.weak h3{color:var(--red);font-size:15px;margin-bottom:6px}
+
+/* ---------- Memo ---------- */
+.memo{max-width:1000px}
+.memo h2{font-size:24px;margin-bottom:6px}
+.memo>p.sub{color:var(--muted);margin-bottom:20px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.mcard{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px 18px}
+.mcard h3{font-size:15px;margin-bottom:10px;color:var(--accent);display:flex;align-items:center;gap:8px}
+.mcard pre{background:#0d1117;border:1px solid var(--border);border-radius:8px;padding:11px;font-family:var(--mono);font-size:12.5px;color:#c9d1d9;overflow-x:auto;line-height:1.55;margin:6px 0}
+.mcard .cmt{color:#6e7681}
+.mcard ul{margin-left:18px;font-size:13.5px}
+.mcard li{margin-bottom:4px}
+.mcard .warn{color:var(--red);font-weight:600}
+.mcard table{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}
+.mcard td{padding:4px 6px;border-bottom:1px solid var(--border)}
+.mcard td:first-child{font-family:var(--mono);color:#ffa657}
+
+/* ---------- Exam mode ---------- */
+.exambar{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px 20px;margin-bottom:18px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.timer{font-family:var(--mono);font-size:30px;font-weight:800}
+.timer.warn{color:var(--orange)}
+.timer.crit{color:var(--red);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.5}}
+.examnav{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.examstart{text-align:center;margin-top:60px}
+.examstart h2{font-size:26px;margin-bottom:12px}
+.examstart p{color:var(--muted);max-width:480px;margin:0 auto 20px}
+.dotrow{display:flex;gap:6px;flex-wrap:wrap}
+.qdot{width:30px;height:30px;border-radius:7px;background:var(--panel2);border:1px solid var(--border);font-size:12px;font-weight:700;color:var(--muted)}
+.qdot.cur{border-color:var(--accent);color:var(--accent)}
+.qdot.done{background:var(--green);color:#03130a}
+@media(max-width:780px){.sidebar{display:none}.sidebar.show{display:block;position:fixed;inset:61px 0 0 0;width:100%;z-index:40}}
+.mobtoggle{display:none}
+@media(max-width:780px){.mobtoggle{display:inline-block}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <div class="logo">C&nbsp;<span>Trainer</span> · TI202</div>
+    <div class="tabs">
+      <button class="tab active" data-mode="home">🏠 Accueil</button>
+      <button class="tab" data-mode="train">🎯 Entraînement</button>
+      <button class="tab" data-mode="memo">📋 Mémo</button>
+      <button class="tab" data-mode="dash">📊 Tableau de bord</button>
+      <button class="tab" data-mode="exam">⏱️ Mode Exam</button>
+    </div>
+    <button class="tab mobtoggle" id="mobtoggle">☰ Exos</button>
+    <div class="progwrap">
+      <span id="progtxt">0 / 0</span>
+      <div class="progbar"><div class="progfill" id="progfill"></div></div>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="filters">
+      <label>Thème</label>
+      <select id="fltTheme"><option value="">Tous les thèmes</option></select>
+      <label>Source</label>
+      <select id="fltSource"><option value="">Toutes les sources</option></select>
+      <label>Recherche</label>
+      <input id="fltSearch" placeholder="mot-clé…">
+      <div class="chkrow"><input type="checkbox" id="fltReview"><label for="fltReview" style="margin:0;text-transform:none;letter-spacing:0;font-weight:400">⭐ Seulement "à revoir"</label></div>
+    </div>
+    <div class="exlist" id="exlist"></div>
+  </aside>
+
+  <main class="main" id="main"></main>
+</div>
+
+<script>
+/* =========================================================
+   BASE D'EXERCICES — TI202 EFREI (TD1→TD11 + Examen blanc)
+   ========================================================= */
+const THEMES={
+  variables:{label:"Variables & opérateurs",color:"#4f9eff"},
+  controle:{label:"Boucles & conditions",color:"#3fb950"},
+  tableaux:{label:"Tableaux",color:"#f0883e"},
+  chaines:{label:"Chaînes de caractères",color:"#e3b341"},
+  pointeurs:{label:"Pointeurs",color:"#7c5cff"},
+  fonctions:{label:"Fonctions",color:"#39c5cf"},
+  structs:{label:"Structures & enum",color:"#db61a2"},
+  listes:{label:"Listes chaînées",color:"#f85149"}
+};
+
+const EX=[
+/* ---------------- INTRO (échauffement) ---------------- */
+{
+ id:"intro",theme:"variables",source:"Démarrage",diff:0,title:"👋 Ton tout premier programme",
+ enonce:`Bienvenue ! On commence par le plus simple possible : faire afficher du texte par l'ordinateur.
+<br><br>👉 <b>Ta mission :</b> le code à droite est déjà écrit. Clique juste sur <b style="color:var(--green)">▶ Compiler &amp; Exécuter</b> et regarde la sortie en dessous. C'est tout !
+<br><br>Ensuite, amuse-toi : change le texte entre les guillemets de <code>printf</code>, remets ton prénom, et relance. 🎉`,
+ starter:`#include <stdio.h>
+
+int main(){
+    printf("Salut Eran, bienvenue dans C Trainer !\\n");
+    printf("Lundi on va cartonner.\\n");
+    return 0;
+}`,
+ hints:[
+  "<code>printf</code> = la fonction qui affiche du texte à l'écran. Le texte va entre guillemets.",
+  "<code>\\n</code> à la fin veut dire 'retour à la ligne'. Enlève-le pour voir la différence.",
+  "Chaque instruction se termine par un point-virgule <code>;</code>. C'est la règle n°1 du C."
+ ],
+ solution:`#include <stdio.h>
+
+int main(){
+    printf("Salut Eran, bienvenue dans C Trainer !\\n");
+    printf("Lundi on va cartonner.\\n");
+    return 0;
+}`,
+ explanation:`Tu viens de compiler et exécuter ton premier programme C. 🎉 Retiens la structure : <code>#include &lt;stdio.h&gt;</code> en haut (pour pouvoir utiliser printf), puis <code>int main(){ ... return 0; }</code> qui est le point de départ de TOUT programme C. Maintenant clique sur "Exercice suivant →" pour attaquer.`
+},
+/* ---------------- VARIABLES (TD1) ---------------- */
+{
+ id:"v1",theme:"variables",source:"TD1",diff:2,title:"Trace : opérateurs composés",
+ enonce:`Représente la trace d'exécution puis donne la sortie de ce programme.
+<pre>int a, b = 3, c, d;
+a = 2;
+c = 2 * b;
+d = c % 3;
+c += 12;
+d = 2 * c + b;
+--a;
+a *= b;
+printf("%d %d %d %d\\n", a, b, c, d);</pre>
+Lance le code pour vérifier ta trace !`,
+ starter:`#include <stdio.h>
+int main(){
+    int a, b = 3, c, d;
+    a = 2;
+    c = 2 * b;
+    d = c % 3;
+    c += 12;
+    d = 2 * c + b;
+    --a;
+    a *= b;
+    printf("%d %d %d %d\\n", a, b, c, d);
+    return 0;
+}`,
+ hints:[
+  "Va ligne par ligne. <code>c = 2*b</code> avec b=3 → c=6. <code>d = c%3</code> → reste de 6/3.",
+  "Attention : <code>c += 12</code> change c AVANT qu'on calcule <code>d = 2*c+b</code>. Donc d utilise le nouveau c.",
+  "<code>--a</code> rend a=1, puis <code>a *= b</code> → a = 1*3 = 3. Pour b il ne change jamais."
+ ],
+ solution:`#include <stdio.h>
+int main(){
+    int a, b = 3, c, d;
+    a = 2;        /* a=2 */
+    c = 2 * b;    /* c=6 */
+    d = c % 3;    /* d=0 */
+    c += 12;      /* c=18 */
+    d = 2*c + b;  /* d=39 */
+    --a;          /* a=1 */
+    a *= b;       /* a=3 */
+    printf("%d %d %d %d\\n", a, b, c, d); /* 3 3 18 39 */
+    return 0;
+}`,
+ explanation:`Sortie : <b>3 3 18 39</b>. Le piège classique : <code>c += 12</code> modifie c <i>avant</i> le calcul de d. Toujours suivre l'ordre des lignes, une variable garde sa dernière valeur."`
+},
+{
+ id:"v2",theme:"variables",source:"TD1",diff:2,title:"Pré vs post-incrémentation",
+ enonce:`Quelle est la sortie ?
+<pre>int i = 3;
+int j = 2 * (i++);
+int k = 2 * (++i);
+printf("i = %d, j = %d, k = %d\\n", i, j, k);</pre>`,
+ starter:`#include <stdio.h>
+int main(){
+    int i = 3;
+    int j = 2 * (i++);
+    int k = 2 * (++i);
+    printf("i = %d, j = %d, k = %d\\n", i, j, k);
+    return 0;
+}`,
+ hints:[
+  "<code>i++</code> (post) : on utilise la valeur ACTUELLE de i, PUIS on l'incrémente.",
+  "<code>++i</code> (pré) : on incrémente d'ABORD, PUIS on utilise la nouvelle valeur.",
+  "j = 2*3 = 6 (i devient 4). Puis i passe à 5 avec ++i, donc k = 2*5 = 10. i final = 5."
+ ],
+ solution:`#include <stdio.h>
+int main(){
+    int i = 3;
+    int j = 2 * (i++); /* j=6, i devient 4 */
+    int k = 2 * (++i); /* i devient 5, k=10 */
+    printf("i = %d, j = %d, k = %d\\n", i, j, k); /* i=5, j=6, k=10 */
+    return 0;
+}`,
+ explanation:`Sortie : <b>i = 5, j = 6, k = 10</b>. Règle d'or : <code>x++</code> = "prends la valeur puis ajoute 1", <code>++x</code> = "ajoute 1 puis prends la valeur". C'est LE piège favori des examens.`
+},
+{
+ id:"v3",theme:"variables",source:"TD1",diff:2,title:"Le piège du || dans un if",
+ enonce:`Que fait ce programme ? Pourquoi ?
+<pre>int i = 10;
+if (i == 20 || 30) {
+    printf("True\\n");
+} else {
+    printf("False\\n");
+}</pre>`,
+ starter:`#include <stdio.h>
+int main(){
+    int i = 10;
+    if (i == 20 || 30) {
+        printf("True\\n");
+    } else {
+        printf("False\\n");
+    }
+    return 0;
+}`,
+ hints:[
+  "La condition se lit : <code>(i == 20) || (30)</code>. Pas <code>i == 20 || i == 30</code> !",
+  "En C, toute valeur non nulle est VRAIE. Or 30 est non nul…",
+  "<code>i==20</code> est faux (0), mais <code>30</code> est vrai. Faux OU vrai = vrai → affiche True, peu importe i."
+ ],
+ solution:`#include <stdio.h>
+int main(){
+    int i = 10;
+    /* (i==20) || (30) : 30 est non nul donc TOUJOURS vrai */
+    if (i == 20 || 30) printf("True\\n");
+    else printf("False\\n");
+    /* Affiche : True */
+    return 0;
+}`,
+ explanation:`Affiche <b>True</b>. Erreur de débutant : <code>i == 20 || 30</code> ne veut PAS dire "i vaut 20 ou 30". Le <code>30</code> seul est évalué comme une condition, et tout nombre ≠ 0 est vrai. Pour tester deux valeurs : <code>i==20 || i==30</code>.`
+},
+{
+ id:"v4",theme:"variables",source:"TD1",diff:1,title:"Périmètre du champ d'oncle Charlie",
+ enonce:`L'oncle Charlie veut clôturer son champ rectangulaire. Écris un programme qui lit la <b>longueur</b> et la <b>largeur</b> et affiche la longueur totale de clôture (le périmètre).
+<br>Exemple : longueur 5, largeur 3 → affiche <code>16</code>.`,
+ starter:`#include <stdio.h>
+int main(){
+    int longueur, largeur;
+    scanf("%d %d", &longueur, &largeur);
+    /* ton code ici */
+
+    return 0;
+}`,
+ stdin:"5 3",
+ hints:[
+  "Le périmètre d'un rectangle = 2 × (longueur + largeur).",
+  "N'oublie pas le <code>&</code> dans scanf : <code>scanf(\"%d %d\", &longueur, &largeur);</code>",
+  "<code>printf(\"%d\\n\", 2 * (longueur + largeur));</code>"
+ ],
+ solution:`#include <stdio.h>
+int main(){
+    int longueur, largeur;
+    scanf("%d %d", &longueur, &largeur);
+    printf("%d\\n", 2 * (longueur + largeur));
+    return 0;
+}`,
+ explanation:`Périmètre = <b>2×(L+l)</b>. Le seul vrai piège en C ici, c'est d'oublier le <code>&</code> dans le scanf — sans lui, le programme plante.`
+},
+{
+ id:"v5",theme:"variables",source:"TD1",diff:2,title:"Échange de cadeaux (swap)",
+ enonce:`Alice a <code>a</code> cadeaux, Bob a <code>b</code> cadeaux. Après échange, Alice doit avoir <code>b</code> et Bob <code>a</code>. Affiche l'état avant (ligne 1) et après (ligne 2).
+<pre>Entrée: 3 5
+Sortie:
+3 5
+5 3</pre>`,
+ starter:`#include <stdio.h>
+int main(){
+    int a, b;
+    scanf("%d %d", &a, &b);
+    printf("%d %d\\n", a, b);
+    /* échange a et b avec une variable temporaire */
+
+    printf("%d %d\\n", a, b);
+    return 0;
+}`,
+ stdin:"3 5",
+ hints:[
+  "Pour échanger deux variables, il faut une 3ème variable temporaire (sinon tu écrases une valeur).",
+  "<code>int tmp = a;</code> sauvegarde a avant de l'écraser.",
+  "<code>tmp = a; a = b; b = tmp;</code> — l'ordre est crucial."
+ ],
+ solution:`#include <stdio.h>
+int main(){
+    int a, b;
+    scanf("%d %d", &a, &b);
+    printf("%d %d\\n", a, b);
+    int tmp = a;   /* on sauvegarde a */
+    a = b;
+    b = tmp;
+    printf("%d %d\\n", a, b);
+    return 0;
+}`,
+ explanation:`Le <b>swap</b> avec variable temporaire est un classique. Si tu fais juste <code>a=b; b=a;</code> sans tmp, tu perds la valeur de a → les deux finissent égaux. Tu reverras ce pattern partout (tri, listes…).`
+},
+
+/* ---------------- CONTROLE (TD2) ---------------- */
+{
+ id:"c1",theme:"controle",source:"TD2",diff:1,title:"Moyenne de 1 à n",
+ enonce:`Lis un entier <code>n</code> puis calcule et affiche la moyenne des entiers de 1 à n (en flottant).
+<br>Exemple : n=4 → (1+2+3+4)/4 = <code>2.500000</code>`,
+ starter:`#include <stdio.h>
+int main(){
+    int n, x = 0;
+    scanf("%d", &n);
+    /* somme de 1 à n dans x, puis moyenne */
+
+    return 0;
+}`,
+ stdin:"4",
+ hints:[
+  "Une boucle for de 1 à n qui accumule la somme : <code>for(i=1;i&lt;=n;i++) x += i;</code>",
+  "La division entière 10/4 donne 2, pas 2.5 ! Il faut convertir en float : <code>(float) x / n</code>.",
+  "<code>printf(\"%f\\n\", (float) x / n);</code>"
+ ],
+ solution:`#include <stdio.h>
+int main(){
+    int n, x = 0;
+    float y;
+    scanf("%d", &n);
+    for(int i = 1; i <= n; i++) x += i;
+    y = (float) x / n;   /* cast pour éviter division entière */
+    printf("%f\\n", y);
+    return 0;
+}`,
+ explanation:`Sortie : <b>2.500000</b>. Le piège : <code>x / n</code> entre deux <code>int</code> = division entière (tronquée). Le cast <code>(float) x</code> force le calcul en virgule flottante.`
+},
+{
+ id:"c2",theme:"controle",source:"TD2",diff:1,title:"Jeu de dés : qui gagne ?",
+ enonce:`Alice et Bob lancent un dé. Lis les deux scores et affiche le gagnant : <code>"Alice"</code>, <code>"Bob"</code>, ou <code>"Draw"</code> si égalité.
+<br>Exemple : 5 3 → Alice. 4 4 → Draw.`,
+ starter:`#include <stdio.h>
+int main(){
+    int alice, bob;
+    scanf("%d %d", &alice, &bob);
+    /* if / else if / else */
+
+    return 0;
+}`,
+ stdin:"5 3",
+ hints:[
+  "Trois cas : alice > bob, bob > alice, ou égalité.",
+  "Structure : <code>if (alice > bob) ... else if (bob > alice) ... else ...</code>",
+  "Pour afficher du texte fixe : <code>printf(\"Alice\\n\");</code>"
+ ],
+ solution:`#include <stdio.h>
+int main(){
+    int alice, bob;
+    scanf("%d %d", &alice, &bob);
+    if (alice > bob) printf("Alice\\n");
+    else if (bob > alice) printf("Bob\\n");
+    else printf("Draw\\n");
+    return 0;
+}`,
+ explanation:`Le <code>else if</code> enchaîne les cas mutuellement exclusifs. Le <code>else</code> final capture le dernier cas (égalité) sans avoir à le tester.`
+},
+{
+ id:"c3",theme:"controle",source:"TD2",diff:2,title:"Quadrant d'un point",
+ enonce:`Lis les coordonnées x, y d'un point et affiche son quadrant (1 à 4).
+<br>Q1 : x>0,y>0 · Q2 : x<0,y>0 · Q3 : x<0,y<0 · Q4 : x>0,y<0.
+<br>Exemple : 3 4 → <code>1</code>`,
+ starter:`#include <stdio.h>
+int main(){
+    int x, y;
+    scanf("%d %d", &x, &y);
+    /* déterminer le quadrant */
+
+    return 0;
+}`,
+ stdin:"3 4",
+ hints:[
+  "Combine deux conditions avec <code>&&</code> (ET) : x>0 ET y>0 → Q1.",
+  "Q2 : x<0 && y>0. Q3 : x<0 && y<0. Q4 : x>0 && y<0.",
+  "<code>if(x>0 && y>0) printf(\"1\\n\"); else if(x<0 && y>0) ...</code>"
+ ],
+ solution:`#include <stdio.h>
+int main(){
+    int x, y;
+    scanf("%d %d", &x, &y);
+    if (x > 0 && y > 0) printf("1\\n");
+    else if (x < 0 && y > 0) printf("2\\n");
+    else if (x < 0 && y < 0) printf("3\\n");
+    else printf("4\\n");
+    return 0;
+}`,
+ explanation:`Le <code>&&</code> (ET logique) combine deux tests : les DEUX doivent être vrais. Compare avec <code>||</code> (OU) où un seul suffit.`
+},
+{
+ id:"c4",theme:"controle",source:"TD2",diff:2,title:"Nombre de chiffres + somme des chiffres",
+ enonce:`Lis un entier <code>n ≥ 0</code> et affiche, sur deux lignes : son <b>nombre de chiffres</b>, puis la <b>somme de ses chiffres</b>.
+<br>Exemple : 12345 → <code>5</code> puis <code>15</code>. Pour n=0 → <code>1</code> puis <code>0</code>.`,
+ starter:`#include <stdio.h>
+int main(){
+    int n;
+    scanf("%d", &n);
+    /* astuce : n % 10 donne le dernier chiffre, n / 10 enlève le dernier chiffre */
+
+    return 0;
+}`,
+ stdin:"12345",
+ hints:[
+  "<code>n % 10</code> = dernier chiffre. <code>n / 10</code> = le nombre sans son dernier chiffre.",
+  "Boucle <code>while (n > 0)</code> : à chaque tour, somme += n%10, compteur++, puis n /= 10.",
+  "Cas spécial n=0 : la boucle ne tourne pas, mais 0 a 1 chiffre. Gère-le ou initialise bien."
+ ],
+ solution:`#include <stdio.h>
+int main(){
+    int n;
+    scanf("%d", &n);
+    if (n == 0){ printf("1\\n0\\n"); return 0; }
+    int nb = 0, somme = 0;
+    while (n > 0){
+        somme += n % 10;  /* dernier chiffre */
+        nb++;
+        n /= 10;          /* on retire le dernier chiffre */
+    }
+    printf("%d\\n%d\\n", nb, somme);
+    return 0;
+}`,
+ explanation:`Le duo <b><code>%10</code> / <code>/10</code></b> est LE pattern pour parcourir les chiffres d'un nombre. <code>%10</code> "attrape" le dernier, <code>/10</code> "jette" le dernier. Tu le réutilises pour inverser un nombre, vérifier un palindrome numérique, etc.`
+},
+{
+ id:"c5",theme:"controle",source:"TD2",diff:2,title:"Nombre inversé",
+ enonce:`Lis un entier <code>n ≥ 0</code> et affiche le nombre obtenu en inversant ses chiffres.
+<br>Exemple : 12345 → <code>54321</code>. n=0 → <code>0</code>.`,
+ starter:`#include <stdio.h>
+int main(){
+    int n;
+    scanf("%d", &n);
+    int inv = 0;
+    /* construis inv chiffre par chiffre */
+
+    printf("%d\\n", inv);
+    return 0;
+}`,
+ stdin:"12345",
+ hints:[
+  "Même idée que la somme des chiffres, mais on CONSTRUIT le résultat.",
+  "À chaque tour : <code>inv = inv * 10 + (n % 10);</code> puis <code>n /= 10;</code>",
+  "Décale inv d'un cran (×10) et ajoute le nouveau chiffre récupéré par n%10."
+ ],
+ solution:`#include <stdio.h>
+int main(){
+    int n;
+    scanf("%d", &n);
+    int inv = 0;
+    while (n > 0){
+        inv = inv * 10 + (n % 10);
+        n /= 10;
+    }
+    printf("%d\\n", inv);
+    return 0;
+}`,
+ explanation:`<code>inv*10</code> décale les chiffres déjà placés vers la gauche, puis on colle le nouveau chiffre. 0→0+5=5, 5→50+4=54, 54→540+3=543… → 54321. Même moteur que l'exo précédent.`
+},
+
+/* ---------------- TABLEAUX (TD3) ---------------- */
+{
+ id:"t1",theme:"tableaux",source:"TD3",diff:1,title:"Recherche linéaire dans un tableau",
+ enonce:`On a <code>t = {1,1,2,3,5,8,13,21}</code> (N=8). Cherche la valeur <code>value</code> et affiche son indice, ou "Value not found".
+<br>Compte aussi combien de comparaisons (cpt) tu fais.`,
+ starter:`#include <stdio.h>
+#define N 8
+int main(){
+    int t[N] = {1,1,2,3,5,8,13,21};
+    int value = 5;
+    int i = 0, cpt = 0;
+    /* parcours tant que pas trouvé et pas fini */
+
+    return 0;
+}`,
+ hints:[
+  "Boucle <code>while (i < N && t[i] != value)</code> : avance i tant qu'on n'a pas trouvé.",
+  "L'ordre du <code>&&</code> est important : on teste <code>i < N</code> AVANT <code>t[i]</code>, sinon on lit hors du tableau.",
+  "Après la boucle : si <code>i < N</code> → trouvé à l'indice i ; sinon → pas trouvé."
+ ],
+ solution:`#include <stdio.h>
+#define N 8
+int main(){
+    int t[N] = {1,1,2,3,5,8,13,21};
+    int value = 5;
+    int i = 0, cpt = 0;
+    while (i < N && t[i] != value){ i++; cpt++; }
+    if (i < N) printf("Value found at index %d\\n", i);
+    else printf("Value not found\\n");
+    return 0;
+}`,
+ explanation:`Recherche linéaire : au pire on fait N comparaisons. Le point fin : dans <code>i < N && t[i] != value</code>, C évalue de gauche à droite et s'arrête dès que <code>i < N</code> est faux — ça évite de lire <code>t[N]</code> qui n'existe pas.`
+},
+{
+ id:"t2",theme:"tableaux",source:"TD3",diff:3,title:"Tri par insertion",
+ enonce:`Trie le tableau <code>{3,1,4,1,5,9,2,6,5,3}</code> par ordre croissant avec le <b>tri par insertion</b> : on suppose les k premiers éléments déjà triés, et on insère le suivant à sa place en le faisant glisser vers la gauche.`,
+ starter:`#include <stdio.h>
+#define N 10
+int main(){
+    int t[N] = {3,1,4,1,5,9,2,6,5,3};
+    /* tri par insertion */
+
+    for(int i=0;i<N;i++) printf("%d ", t[i]);
+    printf("\\n");
+    return 0;
+}`,
+ hints:[
+  "Boucle externe i de 1 à N-1 : t[i] est l'élément à insérer dans la partie triée [0..i-1].",
+  "Boucle interne : tant que <code>j > 0 && t[j-1] > t[j]</code>, on échange t[j-1] et t[j] et on décrémente j.",
+  "L'insertion se fait de droite à gauche : l'élément 'remonte' jusqu'à trouver sa place."
+ ],
+ solution:`#include <stdio.h>
+#define N 10
+int main(){
+    int t[N] = {3,1,4,1,5,9,2,6,5,3};
+    for(int i = 1; i < N; i++){
+        int j = i;
+        while (j > 0 && t[j-1] > t[j]){
+            int tmp = t[j]; t[j] = t[j-1]; t[j-1] = tmp; /* swap */
+            j--;
+        }
+    }
+    for(int i=0;i<N;i++) printf("%d ", t[i]);
+    printf("\\n");
+    return 0;
+}`,
+ explanation:`Résultat : <b>1 1 2 3 3 4 5 5 6 9</b>. Image mentale : tu tries des cartes en main. Tu prends la carte i et tu la glisses vers la gauche tant que la carte d'avant est plus grande. La condition <code>j>0</code> empêche de sortir du tableau.`
+},
+{
+ id:"t3",theme:"tableaux",source:"TD3",diff:3,title:"Two-sum dans un tableau trié",
+ enonce:`Tableau trié <code>{0,1,1,2,3,5,8,13,21}</code>. Lis <code>target</code> et affiche une paire d'indices <code>i j</code> tels que <code>t[i]+t[j]==target</code>, ou <code>-1 -1</code>.
+<br>Exemple : target=10 → <code>3 6</code> (2+8). Indice : pas de double boucle !`,
+ starter:`#include <stdio.h>
+#define N 9
+int main(){
+    int t[N] = {0,1,1,2,3,5,8,13,21};
+    int target;
+    scanf("%d", &target);
+    int i = 0, j = N - 1;
+    /* deux pointeurs qui se rapprochent */
+
+    return 0;
+}`,
+ stdin:"10",
+ hints:[
+  "Comme le tableau est TRIÉ, utilise deux indices : i au début, j à la fin.",
+  "Si <code>t[i]+t[j] < target</code> : la somme est trop petite → avance i (vers les grands). Si trop grande → recule j.",
+  "Si égal → trouvé ! Boucle <code>while(i < j)</code>. Si on sort sans rien trouver → -1 -1."
+ ],
+ solution:`#include <stdio.h>
+#define N 9
+int main(){
+    int t[N] = {0,1,1,2,3,5,8,13,21};
+    int target;
+    scanf("%d", &target);
+    int i = 0, j = N - 1;
+    while (i < j){
+        int s = t[i] + t[j];
+        if (s == target){ printf("%d %d\\n", i, j); return 0; }
+        else if (s < target) i++;
+        else j--;
+    }
+    printf("-1 -1\\n");
+    return 0;
+}`,
+ explanation:`Technique des <b>deux pointeurs</b> : possible UNIQUEMENT car le tableau est trié. Une double boucle ferait N² comparaisons ; ici on en fait au plus N. Quand la somme est trop petite on agrandit (i++), trop grande on rétrécit (j--).`
+},
+
+/* ---------------- CHAINES (TD4) ---------------- */
+{
+ id:"s1",theme:"chaines",source:"TD4",diff:2,title:"Compter les palindromes",
+ enonce:`Compte combien de mots de la liste sont des <b>palindromes</b> (se lisent pareil dans les deux sens, ex "radar").`,
+ starter:`#include <stdio.h>
+#include <string.h>
+#define N 6
+int main(){
+    char words[N][20] = {"radar","kayak","hello","world","madam","civic"};
+    int count = 0;
+    /* pour chaque mot, teste s'il est palindrome */
+
+    printf("Number of palindromes: %d\\n", count);
+    return 0;
+}`,
+ hints:[
+  "Un mot est palindrome si word[i] == word[len-1-i] pour tout i jusqu'au milieu.",
+  "Utilise <code>strlen(words[k])</code> pour la longueur, et deux indices : un au début (i), un à la fin (len-1-i).",
+  "Compare avec deux pointeurs gauche/droite : si une seule paire diffère → pas palindrome."
+ ],
+ solution:`#include <stdio.h>
+#include <string.h>
+#define N 6
+int main(){
+    char words[N][20] = {"radar","kayak","hello","world","madam","civic"};
+    int count = 0;
+    for(int k = 0; k < N; k++){
+        int len = strlen(words[k]);
+        int pal = 1;
+        for(int i = 0; i < len/2; i++)
+            if (words[k][i] != words[k][len-1-i]){ pal = 0; break; }
+        count += pal;
+    }
+    printf("Number of palindromes: %d\\n", count); /* 5 */
+    return 0;
+}`,
+ explanation:`Résultat : <b>5</b> (tous sauf "hello" et "world"). On compare le i-ème caractère du début avec le i-ème de la fin (<code>len-1-i</code>). On s'arrête au milieu (<code>len/2</code>) : inutile de comparer deux fois.`
+},
+{
+ id:"s2",theme:"chaines",source:"TD4",diff:2,title:"Anagrammes",
+ enonce:`Lis deux mots (même longueur) et affiche <code>YES</code> s'ils sont anagrammes (mêmes lettres réarrangées, ex "listen"/"silent"), <code>NO</code> sinon.`,
+ starter:`#include <stdio.h>
+#include <string.h>
+int main(){
+    char a[101], b[101];
+    scanf("%s", a);
+    scanf("%s", b);
+    int freq[26] = {0};
+    /* compte +1 pour a, -1 pour b ; tout doit valoir 0 à la fin */
+
+    return 0;
+}`,
+ stdin:"listen\nsilent",
+ hints:[
+  "Crée un tableau de 26 fréquences (une case par lettre a-z).",
+  "Pour chaque lettre de a : <code>freq[a[i]-'a']++</code>. Pour chaque lettre de b : <code>freq[b[i]-'a']--</code>.",
+  "Si les deux mots sont anagrammes, toutes les cases de freq valent 0 à la fin."
+ ],
+ solution:`#include <stdio.h>
+#include <string.h>
+int main(){
+    char a[101], b[101];
+    scanf("%s", a);
+    scanf("%s", b);
+    int freq[26] = {0};
+    for(int i = 0; a[i]; i++) freq[a[i]-'a']++;
+    for(int i = 0; b[i]; i++) freq[b[i]-'a']--;
+    int ana = 1;
+    for(int i = 0; i < 26; i++) if (freq[i] != 0){ ana = 0; break; }
+    printf(ana ? "YES\\n" : "NO\\n");
+    return 0;
+}`,
+ explanation:`Astuce du <b>tableau de fréquences</b> : <code>a[i]-'a'</code> transforme 'a'→0, 'b'→1… On compte +1 pour le 1er mot, -1 pour le 2ème. Si tout s'annule (0 partout), même multiset de lettres = anagrammes. Pas besoin de trier !`
+},
+{
+ id:"s3",theme:"chaines",source:"TD4",diff:3,title:"Compression de chaîne",
+ enonce:`Compresse une chaîne : un caractère répété k fois (k>1) devient caractère+k.
+<br>Exemple : <code>aaabbbcc</code> → <code>a3b3c2</code>. <code>hello</code> → <code>hel2o</code>.`,
+ starter:`#include <stdio.h>
+#include <string.h>
+int main(){
+    char str[101], ans[201];
+    scanf("%s", str);
+    int pos = 0; /* position d'écriture dans ans */
+    /* parcours str, compte les répétitions consécutives */
+
+    ans[pos] = '\\0';
+    printf("%s\\n", ans);
+    return 0;
+}`,
+ stdin:"aaabbbcc",
+ hints:[
+  "Parcours str avec i. Pour chaque caractère, compte combien de fois il se répète à la suite (count).",
+  "Écris le caractère dans ans. Si count>1, écris aussi le chiffre. Attention : un chiffre n'est PAS le caractère count, c'est <code>'0'+count</code>.",
+  "Avance i de count d'un coup (les caractères identiques sont consommés). On suppose count ≤ 9 ici."
+ ],
+ solution:`#include <stdio.h>
+#include <string.h>
+int main(){
+    char str[101], ans[201];
+    scanf("%s", str);
+    int n = strlen(str), pos = 0, i = 0;
+    while (i < n){
+        char c = str[i];
+        int count = 1;
+        while (i + count < n && str[i+count] == c) count++;
+        ans[pos++] = c;
+        if (count > 1) ans[pos++] = '0' + count; /* chiffre -> caractère */
+        i += count;
+    }
+    ans[pos] = '\\0';
+    printf("%s\\n", ans);
+    return 0;
+}`,
+ explanation:`Deux subtilités : (1) <code>'0'+count</code> convertit l'entier count en CARACTÈRE chiffre (sinon tu écris un caractère de contrôle illisible). (2) Toujours finir la chaîne construite par <code>'\\0'</code>, sinon printf affiche n'importe quoi après.`
+},
+{
+ id:"s4",theme:"chaines",source:"TD4",diff:1,title:"Fréquence des lettres",
+ enonce:`Compte la fréquence de chaque lettre a-z dans la phrase <code>"Buvez de ce whisky que le patron juge fameux"</code> (ignore espaces et majuscules).`,
+ starter:`#include <stdio.h>
+int main(){
+    char str[] = "Buvez de ce whisky que le patron juge fameux";
+    int freq[26] = {0};
+    /* parcours str ; ne compte que les lettres a-z (gère le B majuscule) */
+
+    for(int i=0;i<26;i++) printf("%c: %d\\n", 'a'+i, freq[i]);
+    return 0;
+}`,
+ hints:[
+  "Parcours chaque caractère <code>str[i]</code> jusqu'au '\\0'.",
+  "Si c'est une minuscule (entre 'a' et 'z') : <code>freq[str[i]-'a']++</code>.",
+  "Pour la majuscule 'B', convertis-la : si entre 'A' et 'Z', l'indice est <code>str[i]-'A'</code>."
+ ],
+ solution:`#include <stdio.h>
+int main(){
+    char str[] = "Buvez de ce whisky que le patron juge fameux";
+    int freq[26] = {0};
+    for(int i = 0; str[i]; i++){
+        char c = str[i];
+        if (c >= 'a' && c <= 'z') freq[c-'a']++;
+        else if (c >= 'A' && c <= 'Z') freq[c-'A']++;
+    }
+    for(int i=0;i<26;i++) printf("%c: %d\\n", 'a'+i, freq[i]);
+    return 0;
+}`,
+ explanation:`C'est un pangramme : chaque lettre apparaît ≥ 1 fois. Le truc <code>c-'a'</code> (ou <code>c-'A'</code> pour les majuscules) mappe une lettre vers un indice 0-25. La condition <code>str[i]</code> dans le for s'arrête au <code>'\\0'</code> (qui vaut 0 = faux).`
+},
+
+/* ---------------- POINTEURS (TD5) ---------------- */
+{
+ id:"p1",theme:"pointeurs",source:"TD5",diff:2,title:"Swap via pointeurs (trace)",
+ enonce:`Trace ce programme et donne la sortie. Que fait-il ?
+<pre>int a = 42, b = 21, c;
+int *pa = &a;
+int *pb = &b;
+c = *pa;
+*pa = *pb;
+*pb = c;
+printf("a = %d, b = %d\\n", a, b);</pre>`,
+ starter:`#include <stdio.h>
+int main(){
+    int a = 42, b = 21, c;
+    int *pa = &a;
+    int *pb = &b;
+    c = *pa;
+    *pa = *pb;
+    *pb = c;
+    printf("a = %d, b = %d\\n", a, b);
+    return 0;
+}`,
+ hints:[
+  "<code>*pa</code> signifie 'la valeur pointée par pa', donc la valeur de a. <code>&a</code> = 'l'adresse de a'.",
+  "<code>c = *pa</code> → c=42. <code>*pa = *pb</code> → a prend la valeur de b (21).",
+  "C'est un échange (swap) déguisé en pointeurs : a et b s'échangent leurs valeurs."
+ ],
+ solution:`#include <stdio.h>
+int main(){
+    int a = 42, b = 21, c;
+    int *pa = &a;   /* pa pointe sur a */
+    int *pb = &b;   /* pb pointe sur b */
+    c = *pa;        /* c = 42 */
+    *pa = *pb;      /* a = 21 (via pa) */
+    *pb = c;        /* b = 42 (via pb) */
+    printf("a = %d, b = %d\\n", a, b); /* a = 21, b = 42 */
+    return 0;
+}`,
+ explanation:`Sortie : <b>a = 21, b = 42</b>. Modifier <code>*pa</code> revient à modifier <code>a</code> directement, car pa contient l'adresse de a. C'est exactement un swap : la même logique que swap classique mais en passant par les pointeurs. Retiens : <code>&</code> = adresse, <code>*</code> = contenu.`
+},
+{
+ id:"p2",theme:"pointeurs",source:"TD5",diff:2,title:"Repérer les erreurs de pointeurs",
+ enonce:`Ces bouts de code plantent. Pour chacun, dis pourquoi (réponds dans la zone code en commentaire, puis vérifie ta compréhension avec la solution) :
+<pre>(a) int *p; int x = 42; *p = x;
+(b) int x = 42; int *p = x;
+(d) int x; int *p; *p = 42;</pre>`,
+ starter:`#include <stdio.h>
+int main(){
+    /* (a) int *p; int x = 42; *p = x;
+       Pourquoi ça plante ?  -> ...
+
+       (b) int x = 42; int *p = x;
+       Pourquoi ?  -> ...
+
+       (d) int x; int *p; *p = 42;
+       Pourquoi ?  -> ...
+    */
+    /* Version corrigée du (a) : */
+    int x = 42;
+    int *p = &x;
+    *p = 100;
+    printf("x = %d\\n", x);
+    return 0;
+}`,
+ hints:[
+  "(a) p n'a jamais reçu d'adresse valide : il pointe 'n'importe où'. Écrire <code>*p</code> écrit dans une zone interdite.",
+  "(b) <code>int *p = x</code> met la VALEUR 42 dans p comme si c'était une adresse. Il fallait <code>&x</code>.",
+  "(d) Même problème que (a) : p n'est pas initialisé. Il faut d'abord <code>p = &x;</code> (et x doit exister)."
+ ],
+ solution:`#include <stdio.h>
+int main(){
+    /* (a) p n'est pas initialisé : il pointe vers une adresse aléatoire.
+           *p = x écrit dans une zone mémoire interdite -> crash.
+           Correction : int *p = &x; (ou p = &x; avant d'écrire)
+       (b) int *p = x; met 42 DANS p comme adresse. Faux.
+           Correction : int *p = &x;
+       (d) p non initialisé encore. *p = 42 écrit n'importe où.
+           Correction : int x; int *p = &x; *p = 42; */
+    int x = 42;
+    int *p = &x;   /* p pointe sur une variable qui EXISTE */
+    *p = 100;
+    printf("x = %d\\n", x); /* 100 */
+    return 0;
+}`,
+ explanation:`L'erreur n°1 sur les pointeurs : <b>utiliser un pointeur non initialisé</b>. Un <code>int *p;</code> seul ne pointe sur rien de valide. Avant d'écrire <code>*p = ...</code>, p DOIT contenir une adresse valide (<code>p = &x</code> où x existe, ou <code>p = malloc(...)</code>).`
+},
+{
+ id:"p3",theme:"pointeurs",source:"TD5",diff:3,title:"Concaténer avec des pointeurs",
+ enonce:`On a <code>str1 = "Hello,"</code> (assez grand) et <code>str2 = " World!"</code>. En utilisant uniquement les pointeurs p1 et p2, copie str2 à la suite de str1, puis affiche str1.
+<br>Résultat attendu : <code>Hello, World!</code>`,
+ starter:`#include <stdio.h>
+int main(){
+    char str1[100] = "Hello,";
+    char str2[100] = " World!";
+    char *p1 = str1;
+    char *p2 = str2;
+    /* 1) avance p1 jusqu'au '\\0' de str1
+       2) copie str2 (via p2) à partir de là
+       3) termine par '\\0' */
+
+    printf("%s\\n", str1);
+    return 0;
+}`,
+ hints:[
+  "Pour aller à la fin de str1 : <code>while (*p1 != '\\0') p1++;</code> — p1 s'arrête sur le '\\0'.",
+  "Puis copie : <code>while (*p2 != '\\0') { *p1 = *p2; p1++; p2++; }</code>",
+  "N'oublie pas de remettre un <code>*p1 = '\\0';</code> à la fin pour terminer la chaîne."
+ ],
+ solution:`#include <stdio.h>
+int main(){
+    char str1[100] = "Hello,";
+    char str2[100] = " World!";
+    char *p1 = str1;
+    char *p2 = str2;
+    while (*p1 != '\\0') p1++;        /* p1 -> fin de str1 */
+    while (*p2 != '\\0'){             /* copie str2 */
+        *p1 = *p2;
+        p1++; p2++;
+    }
+    *p1 = '\\0';                      /* termine la chaîne */
+    printf("%s\\n", str1);
+    return 0;
+}`,
+ explanation:`C'est <code>strcat</code> fait main. Étapes : (1) on "marche" jusqu'au bout de str1, (2) on recopie str2 caractère par caractère, (3) on referme avec <code>'\\0'</code>. <code>*p1 = *p2</code> copie le contenu ; <code>p1++</code> avance d'une case.`
+},
+
+/* ---------------- FONCTIONS (TD6) ---------------- */
+{
+ id:"f1",theme:"fonctions",source:"TD6",diff:2,title:"Passage par valeur vs par référence",
+ enonce:`Donne les 3 sorties du main. Pourquoi <code>f</code> ne change pas <code>a</code> mais <code>g</code> oui ?
+<pre>void f(int a){ a++; }
+void g(int *a){ (*a)++; }
+int main(){
+  int a = 10; int *pa = &a;
+  printf("%d\\n", a);
+  f(a);   printf("%d\\n", a);
+  g(pa);  printf("%d\\n", a);
+}</pre>`,
+ starter:`#include <stdio.h>
+void f(int a){ a++; }
+void g(int *a){ (*a)++; }
+int main(){
+    int a = 10;
+    int *pa = &a;
+    printf("%d\\n", a);
+    f(a);   printf("%d\\n", a);
+    g(pa);  printf("%d\\n", a);
+    return 0;
+}`,
+ hints:[
+  "<code>f(int a)</code> reçoit une COPIE de a. Modifier la copie ne touche pas l'original.",
+  "<code>g(int *a)</code> reçoit l'ADRESSE de a. <code>(*a)++</code> modifie directement la variable d'origine.",
+  "Sorties : 10 (avant), 10 (f ne change rien), 11 (g incrémente le vrai a)."
+ ],
+ solution:`#include <stdio.h>
+void f(int a){ a++; }       /* a est une copie locale */
+void g(int *a){ (*a)++; }   /* a est l'adresse de l'original */
+int main(){
+    int a = 10;
+    int *pa = &a;
+    printf("%d\\n", a); /* 10 */
+    f(a);   printf("%d\\n", a); /* 10 : f a modifié sa copie */
+    g(pa);  printf("%d\\n", a); /* 11 : g a modifié l'original */
+    return 0;
+}`,
+ explanation:`Sorties : <b>10, 10, 11</b>. Règle FONDAMENTALE : en C, les arguments sont passés <b>par copie</b>. Pour qu'une fonction modifie une variable de l'appelant, il faut lui passer son <b>adresse</b> (pointeur) et déréférencer avec <code>*</code>. C'est pour ça que <code>scanf</code> demande <code>&</code>.`
+},
+{
+ id:"f2",theme:"fonctions",source:"TD6",diff:2,title:"Tri sélection avec fonctions",
+ enonce:`Écris <code>min_pos</code> (indice du min), <code>swap_pos</code> (échange 2 cases) et <code>min_sort</code> (tri sélection), puis trie <code>{5,2,8,1,9,3}</code>.`,
+ starter:`#include <stdio.h>
+int min_pos(int arr[], int n){
+    /* renvoie l'indice du plus petit élément */
+}
+void swap_pos(int arr[], int i, int j){
+    /* échange arr[i] et arr[j] */
+}
+void min_sort(int arr[], int n){
+    /* pour chaque position i, trouve le min dans [i..n-1] et l'amène en i */
+}
+int main(){
+    int t[6] = {5,2,8,1,9,3};
+    min_sort(t, 6);
+    for(int i=0;i<6;i++) printf("%d ", t[i]);
+    printf("\\n");
+    return 0;
+}`,
+ hints:[
+  "min_pos : un indice 'mini' qu'on met à jour dès qu'on trouve plus petit.",
+  "min_sort : pour i de 0 à n-1, cherche le min à partir de i (sur les n-i restants), échange-le avec arr[i].",
+  "Astuce : pour chercher le min à partir de i, fais une fonction <code>min_pos_from(arr, i, n)</code> ou ajuste min_pos pour partir de i."
+ ],
+ solution:`#include <stdio.h>
+/* indice du min dans arr[start..n-1] */
+int min_pos(int arr[], int start, int n){
+    int m = start;
+    for(int i = start+1; i < n; i++)
+        if (arr[i] < arr[m]) m = i;
+    return m;
+}
+void swap_pos(int arr[], int i, int j){
+    int tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+}
+void min_sort(int arr[], int n){
+    for(int i = 0; i < n; i++){
+        int m = min_pos(arr, i, n);
+        swap_pos(arr, i, m);
+    }
+}
+int main(){
+    int t[6] = {5,2,8,1,9,3};
+    min_sort(t, 6);
+    for(int i=0;i<6;i++) printf("%d ", t[i]); /* 1 2 3 5 8 9 */
+    printf("\\n");
+    return 0;
+}`,
+ explanation:`Résultat : <b>1 2 3 5 8 9</b>. Le tri sélection : à l'étape i, on cherche le plus petit élément du reste et on le place en position i. Découper en petites fonctions (min_pos, swap_pos) rend le code lisible — exactement ce que le prof attend.`
+},
+
+/* ---------------- STRUCTS (TD7/TD8) ---------------- */
+{
+ id:"st1",theme:"structs",source:"TD7",diff:1,title:"Sortie d'un enum",
+ enonce:`Quelle est la sortie ?
+<pre>typedef enum { ZERO, ONE, TWO, THREE, FOUR, FIVE } t_number;
+t_number n = TWO;
+printf("n = %d\\n", n);
+printf("val1 = %d\\n", THREE);
+printf("val2 = %d\\n", TWO + THREE);
+printf("val3 = %d\\n", TWO * TWO);</pre>`,
+ starter:`#include <stdio.h>
+typedef enum { ZERO, ONE, TWO, THREE, FOUR, FIVE } t_number;
+int main(){
+    t_number n = TWO;
+    printf("n = %d\\n", n);
+    printf("val1 = %d\\n", THREE);
+    printf("val2 = %d\\n", TWO + THREE);
+    printf("val3 = %d\\n", TWO * TWO);
+    return 0;
+}`,
+ hints:[
+  "Dans un enum, les valeurs commencent à 0 et augmentent de 1 : ZERO=0, ONE=1, TWO=2…",
+  "Donc THREE=3, TWO=2.",
+  "Un enum est juste un int déguisé : TWO+THREE = 2+3 = 5, TWO*TWO = 4."
+ ],
+ solution:`#include <stdio.h>
+typedef enum { ZERO, ONE, TWO, THREE, FOUR, FIVE } t_number;
+int main(){
+    t_number n = TWO;            /* TWO = 2 */
+    printf("n = %d\\n", n);       /* 2 */
+    printf("val1 = %d\\n", THREE); /* 3 */
+    printf("val2 = %d\\n", TWO + THREE); /* 5 */
+    printf("val3 = %d\\n", TWO * TWO);   /* 4 */
+    return 0;
+}`,
+ explanation:`Sorties : <b>2, 3, 5, 4</b>. Un <code>enum</code> attribue automatiquement 0, 1, 2… dans l'ordre de déclaration. C'est littéralement des entiers nommés, donc on peut les additionner, multiplier, comparer comme des int.`
+},
+{
+ id:"st2",theme:"structs",source:"TD7",diff:2,title:"Struct étudiant : moyenne",
+ enonce:`Définis une struct <code>t_student</code> (name, firstname, age, grades[5]). Écris <code>grade_average</code> (moyenne des notes) et <code>print_student</code>, puis teste sur Ben.`,
+ starter:`#include <stdio.h>
+#define NB_NOTES 5
+typedef struct {
+    char name[50];
+    char firstname[50];
+    int age;
+    float grades[NB_NOTES];
+} t_student;
+
+float grade_average(t_student s){
+    /* moyenne des 5 notes */
+}
+void print_student(t_student s){
+    /* affiche nom, prénom, âge, notes */
+}
+int main(){
+    t_student ben = {"Beckmann","Ben",22,{15.0,16.5,14.0,17.0,18.0}};
+    print_student(ben);
+    printf("Moyenne: %.2f\\n", grade_average(ben));
+    return 0;
+}`,
+ hints:[
+  "Accès aux champs avec le point : <code>s.age</code>, <code>s.grades[i]</code>.",
+  "grade_average : somme des grades[i] / NB_NOTES (attention division float).",
+  "print_student : un printf par info, et une boucle pour les notes."
+ ],
+ solution:`#include <stdio.h>
+#define NB_NOTES 5
+typedef struct {
+    char name[50];
+    char firstname[50];
+    int age;
+    float grades[NB_NOTES];
+} t_student;
+
+float grade_average(t_student s){
+    float somme = 0;
+    for(int i = 0; i < NB_NOTES; i++) somme += s.grades[i];
+    return somme / NB_NOTES;
+}
+void print_student(t_student s){
+    printf("Name: %s\\n", s.name);
+    printf("Firstname: %s\\n", s.firstname);
+    printf("Age: %d\\n", s.age);
+    printf("Grades: ");
+    for(int i = 0; i < NB_NOTES; i++) printf("%.2f ", s.grades[i]);
+    printf("\\n");
+}
+int main(){
+    t_student ben = {"Beckmann","Ben",22,{15.0,16.5,14.0,17.0,18.0}};
+    print_student(ben);
+    printf("Moyenne: %.2f\\n", grade_average(ben)); /* 16.10 */
+    return 0;
+}`,
+ explanation:`Moyenne = <b>16.10</b>. On accède aux champs d'une struct avec <code>.</code> (point). Quand on passe une struct par valeur à une fonction, elle est COPIÉE (comme un int). Pour la modifier ou éviter la copie, on passe un pointeur et on utilise <code>-></code>.`
+},
+{
+ id:"st3",theme:"structs",source:"TD7",diff:2,title:"Accès en cascade (point vs flèche)",
+ enonce:`Donne la sortie. Bien suivre qui pointe sur quoi.
+<pre>t_point a = {1,2}, b = {3,4};
+t_circle c = {&a, 3};
+a.x = 5;
+printf("%d\\n", a.x);
+printf("%d\\n", c.center->x);
+c.center = &b;
+printf("%d\\n", c.center->y);</pre>
+(t_point a {int x,y}; t_circle {t_point *center; int radius})`,
+ starter:`#include <stdio.h>
+typedef struct { int x, y; } t_point;
+typedef struct { t_point *center; int radius; } t_circle;
+int main(){
+    t_point a = {1,2}, b = {3,4};
+    t_circle c = {&a, 3};
+    a.x = 5;
+    printf("%d\\n", a.x);
+    printf("%d\\n", c.center->x);
+    c.center = &b;
+    printf("%d\\n", c.center->y);
+    return 0;
+}`,
+ hints:[
+  "<code>c.center</code> est un POINTEUR sur a. Donc on accède à son x avec <code>-></code> : <code>c.center->x</code>.",
+  "Comme c.center pointe sur a, et qu'on a fait a.x=5, alors c.center->x vaut 5 (même case mémoire !).",
+  "Après <code>c.center = &b</code>, center pointe sur b. Donc c.center->y = b.y = 4."
+ ],
+ solution:`#include <stdio.h>
+typedef struct { int x, y; } t_point;
+typedef struct { t_point *center; int radius; } t_circle;
+int main(){
+    t_point a = {1,2}, b = {3,4};
+    t_circle c = {&a, 3};   /* center pointe sur a */
+    a.x = 5;
+    printf("%d\\n", a.x);          /* 5 */
+    printf("%d\\n", c.center->x);  /* 5 : center pointe sur a */
+    c.center = &b;                /* center pointe maintenant sur b */
+    printf("%d\\n", c.center->y);  /* 4 : b.y */
+    return 0;
+}`,
+ explanation:`Sorties : <b>5, 5, 4</b>. Règle simple : à GAUCHE de l'opérateur, si c'est une struct → <code>.</code> ; si c'est un pointeur de struct → <code>-></code>. <code>c</code> est une struct (donc <code>c.center</code>), mais <code>c.center</code> est un pointeur (donc <code>c.center->x</code>). Comme center pointe sur a, modifier a modifie ce que voit center.`
+},
+
+/* ---------------- LISTES (TD9/10/11 + Exam) ---------------- */
+{
+ id:"l1",theme:"listes",source:"TD9",diff:2,title:"Insertion en tête / en queue",
+ enonce:`Implémente <code>create_cell</code>, <code>insert_head</code> et <code>insert_tail</code>, puis construis la liste 1→2→3 (insert_tail) et affiche-la.`,
+ starter:`#include <stdio.h>
+#include <stdlib.h>
+typedef struct s_cell { int value; struct s_cell *next; } t_cell;
+typedef t_cell* t_list;
+
+t_cell* create_cell(int value){
+    /* alloue une cellule, value=value, next=NULL */
+}
+void insert_head(t_list *list, int value){
+    /* nouvelle cellule -> son next = *list ; *list = nouvelle */
+}
+void insert_tail(t_list *list, int value){
+    /* si liste vide -> insert_head ; sinon va jusqu'au bout et accroche */
+}
+void print_list(t_list l){
+    while(l){ printf("%d -> ", l->value); l = l->next; }
+    printf("NULL\\n");
+}
+int main(){
+    t_list l = NULL;
+    insert_tail(&l, 1);
+    insert_tail(&l, 2);
+    insert_tail(&l, 3);
+    print_list(l);
+    return 0;
+}`,
+ hints:[
+  "create_cell : <code>t_cell *c = malloc(sizeof(t_cell)); c->value = value; c->next = NULL; return c;</code>",
+  "insert_head : on crée la cellule, on branche son next sur l'ancienne tête, puis la tête devient la nouvelle cellule. D'où le <code>t_list *</code> (on modifie la tête).",
+  "insert_tail : si <code>*list==NULL</code> appelle insert_head ; sinon parcours avec un cur jusqu'à <code>cur->next==NULL</code>, puis <code>cur->next = create_cell(value)</code>."
+ ],
+ solution:`#include <stdio.h>
+#include <stdlib.h>
+typedef struct s_cell { int value; struct s_cell *next; } t_cell;
+typedef t_cell* t_list;
+
+t_cell* create_cell(int value){
+    t_cell *c = malloc(sizeof(t_cell));
+    c->value = value;
+    c->next = NULL;
+    return c;
+}
+void insert_head(t_list *list, int value){
+    t_cell *c = create_cell(value);
+    c->next = *list;
+    *list = c;
+}
+void insert_tail(t_list *list, int value){
+    if (*list == NULL){ insert_head(list, value); return; }
+    t_cell *cur = *list;
+    while (cur->next != NULL) cur = cur->next;
+    cur->next = create_cell(value);
+}
+void print_list(t_list l){
+    while(l){ printf("%d -> ", l->value); l = l->next; }
+    printf("NULL\\n");
+}
+int main(){
+    t_list l = NULL;
+    insert_tail(&l, 1);
+    insert_tail(&l, 2);
+    insert_tail(&l, 3);
+    print_list(l); /* 1 -> 2 -> 3 -> NULL */
+    return 0;
+}`,
+ explanation:`Pourquoi <code>t_list *list</code> (un pointeur de pointeur) ? Parce qu'insérer en tête CHANGE la tête de liste. Si on passait juste <code>t_list</code>, la fonction modifierait sa copie locale et l'appelant ne verrait rien. C'est le même principe que le passage par adresse pour les int.`
+},
+{
+ id:"l2",theme:"listes",source:"Exam blanc",diff:2,title:"Cellule du milieu (lièvre & tortue)",
+ enonce:`Trace cette fonction sur la liste 2→4→6→8→10, puis dis ce qu'elle renvoie et son rôle.
+<pre>t_cell* mystery(t_list l){
+  if(l==NULL) return NULL;
+  t_cell *slow = l, *fast = l;
+  while(fast && fast->next){
+    slow = slow->next;
+    fast = fast->next->next;
+  }
+  return slow;
+}</pre>`,
+ starter:`#include <stdio.h>
+#include <stdlib.h>
+typedef struct s_cell { int value; struct s_cell *next; } t_cell;
+typedef t_cell* t_list;
+t_cell* create_cell(int v){ t_cell*c=malloc(sizeof(t_cell)); c->value=v; c->next=NULL; return c; }
+
+t_cell* mystery(t_list l){
+    if(l==NULL) return NULL;
+    t_cell *slow = l, *fast = l;
+    while(fast && fast->next){
+        slow = slow->next;
+        fast = fast->next->next;
+    }
+    return slow;
+}
+int main(){
+    t_list l = create_cell(2);
+    l->next = create_cell(4); l->next->next = create_cell(6);
+    l->next->next->next = create_cell(8);
+    l->next->next->next->next = create_cell(10);
+    printf("milieu = %d\\n", mystery(l)->value);
+    return 0;
+}`,
+ hints:[
+  "slow avance d'1 cellule par tour ; fast avance de 2.",
+  "Quand fast atteint la fin, slow est arrivé à la moitié du chemin.",
+  "Sur 2,4,6,8,10 (5 éléments) : slow finit sur le 3ème = 6. C'est la cellule du MILIEU."
+ ],
+ solution:`/* Trace (5 éléments) :
+   init  : slow=@2, fast=@2
+   tour1 : slow=@4, fast=@6
+   tour2 : slow=@6, fast=@10   (fast->next == NULL -> stop)
+   renvoie slow = cellule de valeur 6 (le milieu).
+   Rôle : trouver la cellule du MILIEU de la liste. */`,
+ expected:"milieu = 6",
+ explanation:`Renvoie la cellule de valeur <b>6</b> = le <b>milieu</b>. Technique "lièvre et tortue" : fast va 2× plus vite que slow, donc quand fast atteint la fin, slow est à mi-chemin. Élégant et en un seul parcours. Question typique de l'exam : "déduire le rôle".`
+},
+{
+ id:"l3",theme:"listes",source:"TD10",diff:3,title:"Inverser une liste chaînée",
+ enonce:`La fonction <code>xxx_in_place</code> retourne le pointeur de tête après transformation. Implémente-la et teste sur 1→2→3→4. Que fait-elle ?`,
+ starter:`#include <stdio.h>
+#include <stdlib.h>
+typedef struct s_cell { int value; struct s_cell *next; } t_cell;
+typedef t_cell* t_list;
+t_cell* create_cell(int v){ t_cell*c=malloc(sizeof(t_cell)); c->value=v; c->next=NULL; return c; }
+void print_list(t_list l){ while(l){printf("%d -> ",l->value); l=l->next;} printf("NULL\\n"); }
+
+t_list reverse_in_place(t_list list){
+    t_cell *prev = NULL, *cur = list, *next = NULL;
+    /* à chaque tour : on retourne le lien next de cur vers prev */
+
+    return prev;
+}
+int main(){
+    t_list l = create_cell(1);
+    l->next=create_cell(2); l->next->next=create_cell(3);
+    l->next->next->next=create_cell(4);
+    l = reverse_in_place(l);
+    print_list(l);
+    return 0;
+}`,
+ hints:[
+  "On a besoin de 3 pointeurs : prev (déjà inversé), cur (en cours), next (sauvegarde du suivant).",
+  "À chaque tour : sauvegarde <code>next = cur->next</code>, retourne <code>cur->next = prev</code>, avance <code>prev = cur</code> puis <code>cur = next</code>.",
+  "Le 'next' temporaire est crucial : sans lui, dès qu'on fait cur->next=prev on perd la suite de la liste !"
+ ],
+ solution:`#include <stdio.h>
+#include <stdlib.h>
+typedef struct s_cell { int value; struct s_cell *next; } t_cell;
+typedef t_cell* t_list;
+t_cell* create_cell(int v){ t_cell*c=malloc(sizeof(t_cell)); c->value=v; c->next=NULL; return c; }
+void print_list(t_list l){ while(l){printf("%d -> ",l->value); l=l->next;} printf("NULL\\n"); }
+
+t_list reverse_in_place(t_list list){
+    t_cell *prev = NULL, *cur = list, *next = NULL;
+    while (cur != NULL){
+        next = cur->next;   /* sauvegarde le suivant */
+        cur->next = prev;   /* retourne le lien */
+        prev = cur;         /* avance prev */
+        cur = next;         /* avance cur */
+    }
+    return prev;            /* prev = nouvelle tête */
+}
+int main(){
+    t_list l = create_cell(1);
+    l->next=create_cell(2); l->next->next=create_cell(3);
+    l->next->next->next=create_cell(4);
+    l = reverse_in_place(l);
+    print_list(l); /* 4 -> 3 -> 2 -> 1 -> NULL */
+    return 0;
+}`,
+ explanation:`Elle <b>inverse la liste</b> en place : 1→2→3→4 devient 4→3→2→1. Le pattern aux 3 pointeurs est à connaître par cœur. La ligne <code>next = cur->next</code> AVANT de casser le lien est vitale : sinon tu perds tout le reste de la liste.`
+},
+{
+ id:"l4",theme:"listes",source:"TD11",diff:3,title:"Fusionner deux listes triées",
+ enonce:`Écris <code>merge_lists</code> qui fusionne deux listes triées croissantes en une seule liste triée.
+<br>Exemple : {1,2,3} + {2,3,4,5} → {1,2,2,3,3,4,5}.`,
+ starter:`#include <stdio.h>
+#include <stdlib.h>
+typedef struct s_cell { int value; struct s_cell *next; } t_cell;
+typedef t_cell* t_list;
+t_cell* create_cell(int v){ t_cell*c=malloc(sizeof(t_cell)); c->value=v; c->next=NULL; return c; }
+void insert_tail(t_list*l,int v){ t_cell*c=create_cell(v); if(!*l){*l=c;return;} t_cell*p=*l; while(p->next)p=p->next; p->next=c; }
+void print_list(t_list l){ while(l){printf("%d -> ",l->value); l=l->next;} printf("NULL\\n"); }
+
+t_list merge_lists(t_list la, t_list lb){
+    t_list res = NULL;
+    /* tant que les deux ont des éléments, prends le plus petit en tête */
+
+    return res;
+}
+int main(){
+    t_list la=NULL, lb=NULL;
+    insert_tail(&la,1); insert_tail(&la,2); insert_tail(&la,3);
+    insert_tail(&lb,2); insert_tail(&lb,3); insert_tail(&lb,4); insert_tail(&lb,5);
+    print_list(merge_lists(la, lb));
+    return 0;
+}`,
+ hints:[
+  "Avance deux pointeurs (a sur la, b sur lb). Compare a->value et b->value.",
+  "Prends le plus petit, ajoute-le à res (insert_tail), et avance le pointeur correspondant.",
+  "Quand l'une est vide, ajoute tout le reste de l'autre."
+ ],
+ solution:`#include <stdio.h>
+#include <stdlib.h>
+typedef struct s_cell { int value; struct s_cell *next; } t_cell;
+typedef t_cell* t_list;
+t_cell* create_cell(int v){ t_cell*c=malloc(sizeof(t_cell)); c->value=v; c->next=NULL; return c; }
+void insert_tail(t_list*l,int v){ t_cell*c=create_cell(v); if(!*l){*l=c;return;} t_cell*p=*l; while(p->next)p=p->next; p->next=c; }
+void print_list(t_list l){ while(l){printf("%d -> ",l->value); l=l->next;} printf("NULL\\n"); }
+
+t_list merge_lists(t_list la, t_list lb){
+    t_list res = NULL;
+    t_cell *a = la, *b = lb;
+    while (a != NULL && b != NULL){
+        if (a->value <= b->value){ insert_tail(&res, a->value); a = a->next; }
+        else { insert_tail(&res, b->value); b = b->next; }
+    }
+    while (a != NULL){ insert_tail(&res, a->value); a = a->next; }
+    while (b != NULL){ insert_tail(&res, b->value); b = b->next; }
+    return res;
+}
+int main(){
+    t_list la=NULL, lb=NULL;
+    insert_tail(&la,1); insert_tail(&la,2); insert_tail(&la,3);
+    insert_tail(&lb,2); insert_tail(&lb,3); insert_tail(&lb,4); insert_tail(&lb,5);
+    print_list(merge_lists(la, lb)); /* 1 -> 2 -> 2 -> 3 -> 3 -> 4 -> 5 -> NULL */
+    return 0;
+}`,
+ explanation:`Fusion de listes triées = brique de base du tri fusion. On compare les têtes, on prend la plus petite, on avance. Les deux <code>while</code> finaux vident la liste restante quand l'autre est épuisée. Pense aux deux pointeurs qui avancent en parallèle.`
+},
+{
+ id:"l5",theme:"listes",source:"Exam blanc",diff:2,title:"Parenthèses équilibrées (tokens)",
+ enonce:`Écris <code>is_balanced</code> : renvoie 1 si les parenthèses d'une liste de tokens sont équilibrées.
+<br>Équilibrées = autant de <code>(</code> que de <code>)</code>, ET jamais de <code>)</code> avant son <code>(</code>.
+<br>Ex : <code>(x+(1))</code> ✓ · <code>)(x)</code> ✗`,
+ starter:`#include <stdio.h>
+#include <stdlib.h>
+typedef enum { TOKEN_LPAREN, TOKEN_RPAREN, TOKEN_OTHER } t_type;
+typedef struct s_token { t_type type; struct s_token *next; } t_token;
+typedef t_token* t_token_list;
+t_token* mk(t_type t){ t_token*x=malloc(sizeof(t_token)); x->type=t; x->next=NULL; return x; }
+
+int is_balanced(t_token_list tokens){
+    int depth = 0;
+    /* +1 pour '(', -1 pour ')' ; si depth<0 -> déséquilibré */
+
+}
+int main(){
+    /* construit ) ( -> déséquilibré */
+    t_token *a=mk(TOKEN_RPAREN); a->next=mk(TOKEN_LPAREN);
+    printf("%d\\n", is_balanced(a)); /* 0 attendu */
+    /* construit ( ) -> équilibré */
+    t_token *b=mk(TOKEN_LPAREN); b->next=mk(TOKEN_RPAREN);
+    printf("%d\\n", is_balanced(b)); /* 1 attendu */
+    return 0;
+}`,
+ hints:[
+  "Utilise un compteur depth : +1 quand tu vois '(', -1 quand tu vois ')'.",
+  "Dès que depth devient NÉGATIF, c'est qu'une ')' apparaît sans '(' ouvrante avant → return 0 tout de suite.",
+  "À la fin, équilibré si depth == 0 (autant d'ouvrantes que de fermantes)."
+ ],
+ solution:`#include <stdio.h>
+#include <stdlib.h>
+typedef enum { TOKEN_LPAREN, TOKEN_RPAREN, TOKEN_OTHER } t_type;
+typedef struct s_token { t_type type; struct s_token *next; } t_token;
+typedef t_token* t_token_list;
+t_token* mk(t_type t){ t_token*x=malloc(sizeof(t_token)); x->type=t; x->next=NULL; return x; }
+
+int is_balanced(t_token_list tokens){
+    int depth = 0;
+    t_token *cur = tokens;
+    while (cur != NULL){
+        if (cur->type == TOKEN_LPAREN) depth++;
+        else if (cur->type == TOKEN_RPAREN){
+            depth--;
+            if (depth < 0) return 0; /* ')' en trop */
+        }
+        cur = cur->next;
+    }
+    return depth == 0;
+}
+int main(){
+    t_token *a=mk(TOKEN_RPAREN); a->next=mk(TOKEN_LPAREN);
+    printf("%d\\n", is_balanced(a)); /* 0 */
+    t_token *b=mk(TOKEN_LPAREN); b->next=mk(TOKEN_RPAREN);
+    printf("%d\\n", is_balanced(b)); /* 1 */
+    return 0;
+}`,
+ explanation:`Le compteur <b>depth</b> joue le rôle d'une pile simplifiée. Le test <code>depth < 0</code> en cours de route attrape le cas <code>)(</code> (fermante avant ouvrante). Le <code>depth == 0</code> final vérifie l'égalité des comptes. Cet exo vient direct de l'examen blanc — connais-le.`
+},
+{
+ id:"l6",theme:"listes",source:"Exam blanc",diff:3,title:"Entrelacement parfait (shuffle)",
+ enonce:`Coupe une chaîne en deux moitiés et entrelace-les.
+<br>Ex : <code>SECURITY</code> (n=8) → gauche "SECU", droite "RITY" → <code>SREICTUY</code>.
+<br>Ex : <code>ENCRYPT</code> (n=7, impair) → <code>EYNPCTR</code> (le caractère du milieu finit à la fin).`,
+ starter:`#include <stdio.h>
+#include <string.h>
+void shuffle(char *src, char *dst){
+    int n = strlen(src);
+    int h = n / 2;
+    /* dst[2i] = gauche[i] ; dst[2i+1] = droite[i] ; gère l'impair */
+
+    dst[n] = '\\0';
+}
+int main(){
+    char d[200];
+    shuffle("SECURITY", d); printf("%s\\n", d);
+    shuffle("ENCRYPT", d);  printf("%s\\n", d);
+    return 0;
+}`,
+ hints:[
+  "La moitié gauche a h+(n%2) caractères, la droite commence à l'indice h+(n%2).",
+  "Pour i de 0 à h-1 : <code>dst[2*i] = src[i];</code> (gauche) et <code>dst[2*i+1] = src[h+(n%2)+i];</code> (droite).",
+  "Si n est impair, le dernier caractère de gauche (src[h]) n'a pas de partenaire → <code>dst[2*h] = src[h];</code>"
+ ],
+ solution:`#include <stdio.h>
+#include <string.h>
+void shuffle(char *src, char *dst){
+    int n = strlen(src);
+    int h = n / 2;
+    for(int i = 0; i < h; i++){
+        dst[2*i]     = src[i];            /* moitié gauche */
+        dst[2*i + 1] = src[h + (n%2) + i];/* moitié droite */
+    }
+    if (n % 2 == 1) dst[2*h] = src[h];    /* caractère du milieu si impair */
+    dst[n] = '\\0';
+}
+int main(){
+    char d[200];
+    shuffle("SECURITY", d); printf("%s\\n", d); /* SREICTUY */
+    shuffle("ENCRYPT", d);  printf("%s\\n", d); /* EYNPCTR  */
+    return 0;
+}`,
+ explanation:`Résultats : <b>SREICTUY</b> et <b>EYNPCTR</b>. Clé : la droite commence à <code>h+(n%2)</code> (pour que la gauche garde le caractère en trop si impair). On range gauche aux indices pairs (2i), droite aux impairs (2i+1). Le <code>'\\0'</code> final est indispensable. Exo direct de l'examen blanc — un must.`
+}
+];
+
+/* =========================================================
+   ÉTAT (localStorage)
+   ========================================================= */
+const STORE_KEY="ctrainer_ti202_v1";
+let state=JSON.parse(localStorage.getItem(STORE_KEY)||"{}");
+state.code=state.code||{};      // id -> code en cours
+state.done=state.done||{};      // id -> true
+state.review=state.review||{};  // id -> true
+state.history=state.history||[];// sessions
+function save(){localStorage.setItem(STORE_KEY,JSON.stringify(state));}
+
+/* =========================================================
+   APP
+   ========================================================= */
+let mode="home";
+let selId=EX[0].id;
+let exam=null; // {ids, idx, timeLeft, interval}
+
+const $=s=>document.querySelector(s);
+const main=$("#main");
+
+/* ---- filtres init ---- */
+(function initFilters(){
+  const ft=$("#fltTheme");
+  Object.keys(THEMES).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=THEMES[k].label;ft.appendChild(o);});
+  const srcs=[...new Set(EX.map(e=>e.source))];
+  const fs=$("#fltSource");
+  srcs.forEach(s=>{const o=document.createElement("option");o.value=s;o.textContent=s;fs.appendChild(o);});
+  ["fltTheme","fltSource"].forEach(id=>$("#"+id).addEventListener("change",renderList));
+  $("#fltSearch").addEventListener("input",renderList);
+  $("#fltReview").addEventListener("change",renderList);
+})();
+
+function filteredEx(){
+  const t=$("#fltTheme").value, s=$("#fltSource").value, q=$("#fltSearch").value.toLowerCase(), r=$("#fltReview").checked;
+  return EX.filter(e=>
+    (!t||e.theme===t)&&(!s||e.source===s)&&
+    (!q||e.title.toLowerCase().includes(q)||e.enonce.toLowerCase().includes(q))&&
+    (!r||state.review[e.id]));
+}
+
+function renderList(){
+  const list=$("#exlist");list.innerHTML="";
+  const items=filteredEx();
+  if(!items.length){list.innerHTML='<div style="padding:20px;color:var(--muted);font-size:13px;text-align:center">Aucun exo avec ces filtres.</div>';return;}
+  items.forEach(e=>{
+    const d=document.createElement("div");
+    d.className="exitem"+(state.done[e.id]?" done":"")+(state.review[e.id]?" review":"")+(e.id===selId?" sel":"");
+    d.innerHTML=`<span class="dot"></span><span class="extitle">${e.title}</span><span class="src">${e.source}</span><span class="star">⭐</span>`;
+    d.onclick=()=>{selId=e.id;renderList();renderMain();if(window.innerWidth<=780)$("#sidebar").classList.remove("show");};
+    list.appendChild(d);
+  });
+  updateProgress();
+}
+
+function updateProgress(){
+  const total=EX.length, done=EX.filter(e=>state.done[e.id]).length;
+  $("#progtxt").textContent=`${done} / ${total}`;
+  $("#progfill").style.width=(total?done/total*100:0)+"%";
+}
+
+/* ---- libellé de difficulté ---- */
+function diffLabel(d){
+  if(d<=0)return{txt:"✨ Échauffement",col:"#39c5cf"};
+  if(d===1)return{txt:"🟢 Facile",col:"var(--green)"};
+  if(d===2)return{txt:"🟡 Moyen",col:"var(--yellow)"};
+  return{txt:"🔴 Costaud",col:"var(--red)"};
+}
+/* ---- exercice suivant dans la liste filtrée ---- */
+function nextExId(e){
+  const ids=filteredEx().map(x=>x.id);
+  const i=ids.indexOf(e.id);
+  return (i>=0&&i<ids.length-1)?ids[i+1]:null;
+}
+
+/* ---- rendu exercice (entraînement) ---- */
+function renderExercise(e,examMode=false){
+  const code=state.code[e.id]||e.starter;
+  const dn=state.done[e.id], rv=state.review[e.id];
+  const dl=diffLabel(e.diff);
+  const nxt=nextExId(e);
+  main.innerHTML=`
+    <div class="badges">
+      <span class="badge b-theme" style="background:${hex(THEMES[e.theme].color,.15)};color:${THEMES[e.theme].color}">${THEMES[e.theme].label}</span>
+      <span class="badge b-src">${e.source}</span>
+      <span class="badge b-diff" style="background:${typeof dl.col==='string'&&dl.col.startsWith('#')?hex(dl.col,.15):'rgba(227,179,65,.15)'};color:${dl.col}">${dl.txt}</span>
+    </div>
+    <h1 class="extitle">${e.title}</h1>
+    ${examMode?"":`<div class="howto">📍 <b>Comment faire :</b> &nbsp;1️⃣ Lis l'énoncé &nbsp;→&nbsp; 2️⃣ Écris ou complète le code &nbsp;→&nbsp; 3️⃣ Clique <b style="color:var(--green)">▶ Compiler</b> &nbsp;→&nbsp; 4️⃣ Bloqué ? Déroule les <b style="color:var(--orange)">💡 Indices</b>, puis <b style="color:var(--green)">✅ la réponse</b>.</div>`}
+    <div class="enonce">${e.enonce}</div>
+    <div class="editorwrap">
+      <div class="lbl"><span>💻 Ton code — écris ici</span><span style="font-weight:400">touche Tab = indentation</span></div>
+      <textarea class="code" id="editor" spellcheck="false">${escapeHtml(code)}</textarea>
+    </div>
+    <div class="editorwrap">
+      <div class="lbl"><span>⌨️ Entrée standard (stdin) — seulement si l'exo utilise scanf</span></div>
+      <textarea class="stdin" id="stdin" spellcheck="false" placeholder="valeurs lues par scanf, ex: 5 3">${escapeHtml(e.stdin||"")}</textarea>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-run" id="runBtn">▶ Compiler &amp; Exécuter</button>
+      <button class="btn btn-reset" id="resetBtn">↺ Réinitialiser</button>
+      ${examMode?"":`<button class="btn btn-done ${dn?'is':''}" id="doneBtn">${dn?'✓ Fait !':"✅ J'ai réussi"}</button>
+      <button class="btn btn-ghost" id="revBtn">${rv?'⭐ À revoir (retirer)':'☆ À revoir'}</button>`}
+    </div>
+    <div class="output" id="output"><span class="info">👉 Clique sur ▶ Compiler & Exécuter pour voir tourner ton programme ici.</span></div>
+    ${examMode?"":`
+    <div class="hints">
+      <div class="hintbtns">
+        <button class="hbtn" data-h="0">💡 Indice 1</button>
+        <button class="hbtn" data-h="1">💡 Indice 2</button>
+        <button class="hbtn" data-h="2">💡 Indice 3</button>
+        <button class="hbtn sol" id="solBtn">✅ Voir la réponse</button>
+      </div>
+      <div id="hintArea"></div>
+    </div>
+    <div class="nextbar">
+      ${nxt?`<button class="btn btn-run" id="nextBtn">Exercice suivant →</button>`:`<span style="color:var(--muted)">🎉 C'est le dernier exo de cette liste !</span>`}
+    </div>`}
+  `;
+  // editor tab support + autosave
+  const ed=$("#editor");
+  ed.addEventListener("keydown",ev=>{
+    if(ev.key==="Tab"){ev.preventDefault();const s=ed.selectionStart,en=ed.selectionEnd;ed.value=ed.value.slice(0,s)+"    "+ed.value.slice(en);ed.selectionStart=ed.selectionEnd=s+4;}
+  });
+  ed.addEventListener("input",()=>{state.code[e.id]=ed.value;save();});
+  $("#runBtn").onclick=()=>runCode(e);
+  $("#resetBtn").onclick=()=>{if(confirm("Réinitialiser ton code (effacer ce que tu as écrit) ?")){delete state.code[e.id];save();renderMain();}};
+  if(!examMode){
+    $("#doneBtn").onclick=()=>{
+      const wasDone=state.done[e.id];
+      state.done[e.id]=!state.done[e.id];save();
+      if(!wasDone)toast("💪 Bien joué ! +1 exo. Continue sur ta lancée !");
+      renderList();renderMain();
+    };
+    $("#revBtn").onclick=()=>{state.review[e.id]=!state.review[e.id];save();renderList();renderMain();};
+    document.querySelectorAll(".hbtn[data-h]").forEach(b=>b.onclick=()=>showHint(e,+b.dataset.h));
+    $("#solBtn").onclick=()=>showSolution(e);
+    if(nxt)$("#nextBtn").onclick=()=>{selId=nxt;renderList();renderMain();window.scrollTo(0,0);main.scrollTop=0;};
+  }
+}
+
+/* ---- petit toast d'encouragement ---- */
+function toast(msg){
+  let t=document.getElementById("toast");
+  if(!t){t=document.createElement("div");t.id="toast";document.body.appendChild(t);}
+  t.textContent=msg;t.className="show";
+  clearTimeout(t._h);t._h=setTimeout(()=>t.className="",2600);
+}
+
+function showHint(e,i){
+  const area=$("#hintArea");
+  if(document.getElementById("hint"+i))return;
+  const box=document.createElement("div");
+  box.className="hintbox";box.id="hint"+i;
+  box.innerHTML=`<h4>Indice ${i+1}</h4>${e.hints[i]}`;
+  area.appendChild(box);
+}
+function showSolution(e){
+  const area=$("#hintArea");
+  if(document.getElementById("solbox"))return;
+  const box=document.createElement("div");
+  box.className="hintbox sol";box.id="solbox";
+  box.innerHTML=`<h4>✅ Solution complète</h4><pre>${escapeHtml(e.solution)}</pre>
+    <div style="margin-top:10px"><b style="color:var(--green)">Explication :</b> ${e.explanation}</div>
+    <button class="btn btn-ghost" style="margin-top:12px" id="loadSol">📥 Charger cette solution dans l'éditeur</button>`;
+  area.appendChild(box);
+  $("#loadSol").onclick=()=>{state.code[e.id]=e.solution;save();renderMain();};
+}
+
+/* ---- Compilateur : Wandbox (gratuit, sans clé) ---- */
+async function runCode(e){
+  const out=$("#output");const btn=$("#runBtn");
+  const code=$("#editor").value;const stdin=$("#stdin").value;
+  out.innerHTML='<span class="info">⏳ Compilation en cours… (1ère exéc. peut prendre 2-3 s)</span>';
+  btn.disabled=true;btn.textContent="⏳ Exécution…";
+  try{
+    const res=await fetch("https://wandbox.org/api/compile.json",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({code:code,compiler:"gcc-13.2.0-c",stdin:stdin,options:"warning",save:false})
+    });
+    if(!res.ok)throw new Error("HTTP "+res.status);
+    const d=await res.json();
+    let html="";
+    if(d.compiler_error){
+      html+='<span class="err">❌ Erreur de compilation :</span>\n'+escapeHtml(d.compiler_error);
+      if(d.program_output)html+='\n\n'+escapeHtml(d.program_output);
+    }else{
+      if(d.program_output)html+='<span class="ok">✅ Sortie de ton programme :</span>\n'+escapeHtml(d.program_output);
+      if(d.program_error)html+='\n<span class="err">⚠️ Erreur d\'exécution :</span>\n'+escapeHtml(d.program_error);
+      if(!d.program_output&&!d.program_error)html='<span class="info">✅ Compilé ! (aucune sortie affichée)</span>';
+    }
+    out.innerHTML=html;
+  }catch(err){
+    out.innerHTML='<span class="err">❌ Impossible de joindre le compilateur.</span>\n<span class="info">Vérifie ta connexion Internet, puis réessaie. (API : wandbox.org)</span>\n'+escapeHtml(err.message);
+  }finally{
+    btn.disabled=false;btn.textContent="▶ Compiler & Exécuter";
+  }
+}
+
+/* ---- Mémo ---- */
+function renderMemo(){
+  $("#sidebar").style.display="none";
+  main.innerHTML=`<div class="memo">
+    <h2>📋 Mémo C — TI202</h2>
+    <p class="sub">La fiche à scanner avant l'exam. Tout ce qui revient + les pièges qui coûtent des points.</p>
+    <div class="mgrid">
+      <div class="mcard"><h3>🔤 Squelette &amp; printf/scanf</h3>
+        <pre>#include &lt;stdio.h&gt;
+int main(){
+    int x;
+    scanf("%d", &x);   <span class="cmt">// & obligatoire !</span>
+    printf("%d\\n", x);
+    return 0;
+}</pre>
+        <table>
+        <tr><td>%d</td><td>int</td></tr>
+        <tr><td>%f</td><td>float / double</td></tr>
+        <tr><td>%c</td><td>caractère</td></tr>
+        <tr><td>%s</td><td>chaîne</td></tr>
+        <tr><td>%p</td><td>adresse (pointeur)</td></tr>
+        </table>
+        <p class="warn">⚠️ Oublier le <code>&amp;</code> dans scanf = crash garanti.</p>
+      </div>
+
+      <div class="mcard"><h3>➕ Opérateurs qui piègent</h3>
+        <ul>
+        <li><code>i++</code> : utilise PUIS incrémente</li>
+        <li><code>++i</code> : incrémente PUIS utilise</li>
+        <li><code>%</code> : reste (modulo). <code>7%3=1</code></li>
+        <li><code>/</code> entre int = division entière : <code>7/2=3</code> !</li>
+        <li>Cast : <code>(float)x / n</code> pour vraie division</li>
+        <li><code>==</code> compare, <code>=</code> affecte (piège énorme)</li>
+        <li>Tout nombre ≠ 0 = VRAI. <code>if(30)</code> est vrai</li>
+        </ul>
+      </div>
+
+      <div class="mcard"><h3>🔁 Boucles</h3>
+        <pre>for(int i=0; i&lt;n; i++){ ... }
+while(cond){ ... }
+do{ ... }while(cond); <span class="cmt">// au moins 1 fois</span></pre>
+        <ul>
+        <li>Parcourir un tableau : <code>for(i=0;i&lt;N;i++)</code></li>
+        <li>Chiffres d'un nombre : <code>n%10</code> (dernier), <code>n/=10</code> (jette)</li>
+        <li>Parcourir une chaîne : <code>for(i=0; s[i]; i++)</code></li>
+        </ul>
+      </div>
+
+      <div class="mcard"><h3>📦 Tableaux &amp; chaînes</h3>
+        <pre>int t[5] = {1,2,3,4,5};
+char s[] = "hello"; <span class="cmt">// finit par '\\0'</span>
+#include &lt;string.h&gt;
+strlen(s)  <span class="cmt">// longueur</span>
+strcmp(a,b) <span class="cmt">// 0 si égales</span>
+strcpy(dst,src)</pre>
+        <ul>
+        <li>Indice de lettre : <code>c - 'a'</code> (0 à 25)</li>
+        <li>Chiffre→caractère : <code>'0' + d</code></li>
+        <li>Toujours finir une chaîne construite par <code>'\\0'</code></li>
+        </ul>
+      </div>
+
+      <div class="mcard"><h3>🎯 Pointeurs (le cœur)</h3>
+        <pre>int x = 42;
+int *p = &x;  <span class="cmt">// p = adresse de x</span>
+*p = 100;     <span class="cmt">// modifie x via p</span></pre>
+        <ul>
+        <li><code>&amp;x</code> = adresse de x</li>
+        <li><code>*p</code> = contenu pointé par p</li>
+        <li>Modifier <code>*p</code> = modifier la vraie variable</li>
+        </ul>
+        <p class="warn">⚠️ Jamais de <code>*p</code> sur un pointeur non initialisé !</p>
+      </div>
+
+      <div class="mcard"><h3>🛠️ Fonctions</h3>
+        <pre>int somme(int a, int b){ return a+b; }
+void modifie(int *x){ (*x)++; } <span class="cmt">// par adresse</span></pre>
+        <ul>
+        <li>Passage par VALEUR = copie (l'original ne change pas)</li>
+        <li>Pour modifier l'appelant → passer un POINTEUR</li>
+        <li>Prototype = signature avant le main</li>
+        </ul>
+      </div>
+
+      <div class="mcard"><h3>🧱 malloc / structures</h3>
+        <pre>int *t = malloc(n * sizeof(int));
+free(t); <span class="cmt">// 1 free par malloc</span>
+
+typedef struct { int x, y; } t_point;
+t_point p = {1, 2};
+p.x        <span class="cmt">// struct -> point</span>
+ptr-&gt;x     <span class="cmt">// pointeur -> flèche</span></pre>
+        <p class="warn">Règle : <code>.</code> si struct à gauche, <code>-&gt;</code> si pointeur à gauche.</p>
+      </div>
+
+      <div class="mcard"><h3>🔗 Listes chaînées</h3>
+        <pre>typedef struct s_cell {
+    int value;
+    struct s_cell *next;
+} t_cell;
+typedef t_cell* t_list;</pre>
+        <ul>
+        <li>Parcours : <code>while(cur){ ...; cur=cur->next; }</code></li>
+        <li>Fin de liste : <code>next == NULL</code></li>
+        <li>Modifier la tête → fonction prend <code>t_list *</code></li>
+        <li>Inverser : 3 pointeurs prev/cur/next</li>
+        <li>Milieu : lièvre &amp; tortue (fast +2, slow +1)</li>
+        </ul>
+      </div>
+
+      <div class="mcard" style="border-color:var(--red)"><h3 style="color:var(--red)">🚨 Top erreurs qui coûtent des points</h3>
+        <ul>
+        <li><span class="warn">Oublier <code>&amp;</code> dans scanf</span></li>
+        <li><span class="warn"><code>=</code> au lieu de <code>==</code> dans un if</span></li>
+        <li><span class="warn">Division entière non castée</span></li>
+        <li><span class="warn">Sortir du tableau (indice ≥ N)</span></li>
+        <li><span class="warn">Oublier <code>'\\0'</code> en fin de chaîne</span></li>
+        <li><span class="warn">Pointeur non initialisé</span></li>
+        <li><span class="warn">Confondre <code>.</code> et <code>-&gt;</code></li>
+        <li><span class="warn">Perdre le reste d'une liste en cassant un lien sans sauvegarder next</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---- Dashboard ---- */
+function renderDash(){
+  $("#sidebar").style.display="none";
+  const total=EX.length, done=EX.filter(e=>state.done[e.id]).length, rev=EX.filter(e=>state.review[e.id]).length;
+  let themeHtml="";
+  Object.keys(THEMES).forEach(k=>{
+    const exs=EX.filter(e=>e.theme===k);
+    const d=exs.filter(e=>state.done[e.id]).length;
+    const pct=exs.length?Math.round(d/exs.length*100):0;
+    const col=pct>=100?"var(--green)":pct>=50?"var(--orange)":"var(--red)";
+    themeHtml+=`<div class="themebar">
+      <div class="row"><span>${THEMES[k].label}</span><span>${d}/${exs.length}</span></div>
+      <div class="track"><div class="fill" style="width:${pct}%;background:${col}"></div></div>
+    </div>`;
+  });
+  // weak points
+  const weak=Object.keys(THEMES).filter(k=>{const exs=EX.filter(e=>e.theme===k);const d=exs.filter(e=>state.done[e.id]).length;return exs.length&&d/exs.length<0.5;}).map(k=>THEMES[k].label);
+  let histHtml=state.history.length?state.history.slice(-5).reverse().map(h=>`<div style="font-size:13px;color:var(--muted);padding:4px 0;border-bottom:1px solid var(--border)">${h}</div>`).join(""):'<div style="color:var(--muted);font-size:13px">Aucune session enregistrée. Lance un Mode Exam !</div>';
+  main.innerHTML=`<div class="dash">
+    <h2>📊 Tableau de bord</h2>
+    <div class="cards">
+      <div class="card"><div class="num" style="color:var(--green)">${done}</div><div class="lab">Exos faits / ${total}</div></div>
+      <div class="card"><div class="num" style="color:var(--accent)">${Math.round(done/total*100)}%</div><div class="lab">Progression</div></div>
+      <div class="card"><div class="num" style="color:var(--yellow)">${rev}</div><div class="lab">⭐ À revoir</div></div>
+    </div>
+    ${weak.length?`<div class="weak"><h3>🎯 Tes points faibles à bosser</h3>${weak.map(w=>"• "+w).join("<br>")}</div>`:'<div class="weak" style="background:rgba(63,185,80,.1);border-color:rgba(63,185,80,.3)"><h3 style="color:var(--green)">💪 Solide partout !</h3>Continue comme ça.</div>'}
+    <h3 style="margin-bottom:12px">Progression par thème</h3>
+    ${themeHtml}
+    <h3 style="margin:22px 0 10px">Historique des sessions exam</h3>
+    ${histHtml}
+  </div>`;
+}
+
+/* ---- Mode Exam ---- */
+function renderExam(){
+  $("#sidebar").style.display="none";
+  if(!exam){
+    main.innerHTML=`<div class="examstart">
+      <h2>⏱️ Mode Exam blanc</h2>
+      <p>2 heures, exercices mélangés, <b>zéro indice, zéro solution</b>. Comme le vrai jour. À la fin, tu marques ce que tu as réussi et le dashboard te montre tes trous.</p>
+      <button class="btn btn-run" id="startExam" style="font-size:16px;padding:14px 28px">🚀 Démarrer (2h)</button>
+      <p style="margin-top:16px;font-size:13px">Tu peux aussi faire une version courte de 30 min pour t'échauffer.</p>
+      <button class="btn btn-ghost" id="startExam30">⏲️ Version 30 min</button>
+    </div>`;
+    $("#startExam").onclick=()=>startExam(120);
+    $("#startExam30").onclick=()=>startExam(30);
+    return;
+  }
+  // running
+  const e=EX.find(x=>x.id===exam.ids[exam.idx]);
+  const mm=String(Math.floor(exam.timeLeft/60)).padStart(2,"0");
+  const ss=String(exam.timeLeft%60).padStart(2,"0");
+  const tcls=exam.timeLeft<60?"crit":exam.timeLeft<300?"warn":"";
+  let dots=exam.ids.map((id,i)=>`<button class="qdot ${i===exam.idx?'cur':''} ${exam.answers&&exam.answers[id]?'done':''}" data-i="${i}">${i+1}</button>`).join("");
+  main.innerHTML=`<div class="exambar">
+      <div class="timer ${tcls}" id="timer">${mm}:${ss}</div>
+      <div style="font-size:13px;color:var(--muted)">Exercice ${exam.idx+1} / ${exam.ids.length}</div>
+      <div class="examnav">
+        <button class="btn btn-ghost" id="prevQ">← Préc</button>
+        <button class="btn btn-ghost" id="nextQ">Suiv →</button>
+        <button class="btn btn-reset" id="endExam">Terminer</button>
+      </div>
+    </div>
+    <div class="dotrow" style="margin-bottom:16px">${dots}</div>
+    <div id="examEx"></div>`;
+  // render exercise into examEx (reuse but examMode)
+  const holder=$("#examEx");
+  const mainBak=main;
+  // temporarily render exercise markup into holder
+  renderExerciseInto(holder,e,true);
+  $("#prevQ").onclick=()=>{if(exam.idx>0){exam.idx--;renderExam();}};
+  $("#nextQ").onclick=()=>{if(exam.idx<exam.ids.length-1){exam.idx++;renderExam();}};
+  $("#endExam").onclick=endExam;
+  document.querySelectorAll(".qdot").forEach(b=>b.onclick=()=>{exam.idx=+b.dataset.i;renderExam();});
+}
+function startExam(minutes){
+  const ids=[...EX].map(e=>e.id).sort(()=>Math.random()-0.5).slice(0,Math.min(8,EX.length));
+  exam={ids,idx:0,timeLeft:minutes*60,answers:{},mins:minutes};
+  exam.interval=setInterval(()=>{
+    exam.timeLeft--;
+    if(exam.timeLeft<=0){clearInterval(exam.interval);alert("⏰ Temps écoulé !");endExam();return;}
+    if(mode==="exam"){const t=$("#timer");if(t){const mm=String(Math.floor(exam.timeLeft/60)).padStart(2,"0");const ss=String(exam.timeLeft%60).padStart(2,"0");t.textContent=mm+":"+ss;t.className="timer "+(exam.timeLeft<60?"crit":exam.timeLeft<300?"warn":"");}}
+  },1000);
+  renderExam();
+}
+function endExam(){
+  if(!exam)return;
+  clearInterval(exam.interval);
+  // ask which were solved
+  let report="📝 Auto-évaluation rapide — pour chaque exo, tu l'as réussi ?\n(Le détail s'affichera ensuite, sans triche pendant l'exam 😉)";
+  const used=Math.round((exam.mins*60-exam.timeLeft)/60);
+  const ids=exam.ids;
+  // mark via confirm loop (simple)
+  let solved=0;
+  main.innerHTML=`<div class="dash"><h2>🏁 Exam terminé</h2>
+    <p style="color:var(--muted);margin-bottom:18px">Coche les exercices que tu penses avoir réussis. On note ta session.</p>
+    <div id="evalList"></div>
+    <button class="btn btn-run" id="finishEval" style="margin-top:16px">Valider ma session</button>
+  </div>`;
+  const el=$("#evalList");
+  ids.forEach(id=>{const e=EX.find(x=>x.id===id);
+    const row=document.createElement("label");
+    row.style.cssText="display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;cursor:pointer";
+    row.innerHTML=`<input type="checkbox" data-id="${id}"><span style="flex:1">${e.title}</span><span class="badge b-src">${e.source}</span>`;
+    el.appendChild(row);
+  });
+  $("#finishEval").onclick=()=>{
+    const checks=document.querySelectorAll("#evalList input:checked");
+    checks.forEach(c=>{state.done[c.dataset.id]=true;});
+    solved=checks.length;
+    const now=new Date();
+    const stamp=`${now.toLocaleDateString('fr-FR')} — ${solved}/${ids.length} réussis (${used} min, session ${exam.mins} min)`;
+    state.history.push(stamp);save();
+    exam=null;
+    setMode("dash");
+  };
+}
+
+/* ---- helper: rend l'exercice dans un conteneur donné (pour exam) ---- */
+function renderExerciseInto(holder,e,examMode){
+  const code=(exam&&exam.answers&&exam.answers[e.id])||e.starter;
+  holder.innerHTML=`
+    <div class="badges">
+      <span class="badge b-theme" style="background:${hex(THEMES[e.theme].color,.15)};color:${THEMES[e.theme].color}">${THEMES[e.theme].label}</span>
+      <span class="badge b-src">${e.source}</span>
+    </div>
+    <h1 class="extitle">${e.title}</h1>
+    <div class="enonce">${e.enonce}</div>
+    <div class="editorwrap">
+      <div class="lbl"><span>💻 Ton code</span></div>
+      <textarea class="code" id="editor" spellcheck="false">${escapeHtml(code)}</textarea>
+    </div>
+    <div class="editorwrap">
+      <div class="lbl"><span>⌨️ stdin</span></div>
+      <textarea class="stdin" id="stdin" spellcheck="false">${escapeHtml(e.stdin||"")}</textarea>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-run" id="runBtn">▶ Compiler &amp; Exécuter</button>
+    </div>
+    <div class="output" id="output"><span class="info">Sortie ici.</span></div>`;
+  const ed=holder.querySelector("#editor");
+  ed.addEventListener("keydown",ev=>{if(ev.key==="Tab"){ev.preventDefault();const s=ed.selectionStart,en=ed.selectionEnd;ed.value=ed.value.slice(0,s)+"    "+ed.value.slice(en);ed.selectionStart=ed.selectionEnd=s+4;}});
+  ed.addEventListener("input",()=>{if(exam){exam.answers[e.id]=ed.value;}});
+  holder.querySelector("#runBtn").onclick=()=>runCode(e);
+}
+
+/* ---- Accueil ---- */
+function renderHome(){
+  $("#sidebar").style.display="none";
+  const total=EX.length, done=EX.filter(e=>state.done[e.id]).length;
+  const firstUndone=EX.find(e=>!state.done[e.id])||EX[0];
+  const themeCount=Object.keys(THEMES).length;
+  main.innerHTML=`<div class="home">
+    <div class="hero">
+      <h1>Salut Eran 👋</h1>
+      <p>Bienvenue dans ton coach pour l'exam de C de lundi. Pas de stress : on y va <b>petit bout par petit bout</b>. ${done>0?`Tu as déjà fait <b>${done}</b> exo${done>1?'s':''}, continue !`:`Commence par l'échauffement, ça prend 30 secondes.`}</p>
+      <div class="herobtns">
+        <button class="btn btn-run big" id="goStart">${done>0?"▶ Reprendre où j'en étais":'🚀 Commencer (échauffement)'}</button>
+        <button class="btn btn-ghost big" id="goMemo">📋 Voir le Mémo d'abord</button>
+      </div>
+    </div>
+
+    <div class="steps">
+      <div class="step"><div class="n">1</div><div><b>Choisis un exo</b><br><span>Dans la liste à gauche (onglet 🎯 Entraînement). Ils vont du plus facile au plus dur.</span></div></div>
+      <div class="step"><div class="n">2</div><div><b>Écris ton code</b><br><span>Dans la zone "Ton code", puis clique <b style="color:var(--green)">▶ Compiler</b> pour le faire tourner pour de vrai.</span></div></div>
+      <div class="step"><div class="n">3</div><div><b>Bloqué ?</b><br><span>Déroule les 💡 indices un par un. En dernier recours, la ✅ réponse complète t'attend, expliquée.</span></div></div>
+    </div>
+
+    <div class="homecards">
+      <div class="hcard"><div class="hnum">${total}</div><div>exercices, tirés de TES TDs + l'examen blanc</div></div>
+      <div class="hcard"><div class="hnum">${themeCount}</div><div>thèmes : variables → boucles → tableaux → chaînes → pointeurs → fonctions → structs → listes</div></div>
+      <div class="hcard"><div class="hnum">${total?Math.round(done/total*100):0}%</div><div>de progression. Objectif : tout en vert pour samedi soir 💪</div></div>
+    </div>
+
+    <div class="homeplan">
+      <h3>🗺️ Le plan, simple</h3>
+      <ul>
+        <li><b>Aujourd'hui (jeudi soir)</b> — échauffement + thème <i>Variables</i> et <i>Boucles</i>. 2 sessions de 40 min, pause entre les deux. Puis dodo.</li>
+        <li><b>Vendredi</b> — <i>Tableaux, Chaînes, Pointeurs, Fonctions</i>. Une session par thème, pause après chaque.</li>
+        <li><b>Samedi</b> — <i>Structs</i> + <i>Listes chaînées</i>, puis un <b>Mode Exam blanc</b>. Le soir t'es prêt.</li>
+        <li><b>Dimanche</b> — 2-3 exos tranquilles dans tes points faibles (vois le 📊 Tableau de bord). Repos.</li>
+      </ul>
+    </div>
+  </div>`;
+  $("#goStart").onclick=()=>{selId=done>0?firstUndone.id:"intro";setMode("train");};
+  $("#goMemo").onclick=()=>setMode("memo");
+}
+
+/* ---- routing ---- */
+function renderMain(){
+  if(mode==="home")renderHome();
+  else if(mode==="train"){
+    $("#sidebar").style.display="";
+    const e=EX.find(x=>x.id===selId)||EX[0];
+    renderExercise(e,false);
+  }else if(mode==="memo")renderMemo();
+  else if(mode==="dash")renderDash();
+  else if(mode==="exam")renderExam();
+}
+function setMode(m){
+  mode=m;
+  document.querySelectorAll(".tab[data-mode]").forEach(t=>t.classList.toggle("active",t.dataset.mode===m));
+  if(m!=="train")$("#sidebar").style.display="none";
+  renderMain();
+}
+document.querySelectorAll(".tab[data-mode]").forEach(t=>t.onclick=()=>setMode(t.dataset.mode));
+$("#mobtoggle").onclick=()=>$("#sidebar").classList.toggle("show");
+
+/* ---- utils ---- */
+function escapeHtml(s){return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function hex(c,a){ // color with alpha (c is #rrggbb)
+  const r=parseInt(c.slice(1,3),16),g=parseInt(c.slice(3,5),16),b=parseInt(c.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+/* ---- boot ---- */
+renderList();
+renderMain();
+</script>
+</body>
+</html>
